@@ -103,6 +103,25 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 @media (max-width:520px){.arow{grid-template-columns:auto 1fr 58px 62px;gap:8px;padding:8px 10px}.arow .an b{font-size:14px}}
 .pill.cred{background:#E6F2EC;color:var(--ok)}
 .ainfo{font-size:13px;color:var(--muted);margin-top:4px}
+.acard{border:1px solid var(--line);border-radius:16px;padding:14px 14px 6px}
+.acard.done{background:#F6FAF8;border-color:#CFE5D9}
+.acard .ah{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.acard .ah b{display:block}
+.acard .ah small{color:var(--muted);font-size:13px}
+.pill.soon2{background:var(--blue-bg);color:var(--cobalt)}
+.alist{list-style:none;margin:0;padding:0}
+.alist li{display:grid;grid-template-columns:26px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.alist li:first-child{border-top:0}
+.alist .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+.alist li.ok .ic{background:var(--ok);color:#fff}
+.alist li.plan .ic{background:var(--blue-bg);color:var(--cobalt);font-size:12px}
+.alist li.open .ic{border:1.5px solid #B8C1DA;color:#B8C1DA}
+.alist .nm small{color:var(--muted)}
+.alist .tx{font-size:13px;color:var(--muted);text-align:right}
+.alist li.ok .tx{color:var(--ok);font-weight:600}
+.alist .am{font-weight:600;font-variant-numeric:tabular-nums;min-width:60px;text-align:right}
+.alist li.ok .am{color:var(--muted);text-decoration:line-through}
+@media (max-width:520px){.alist li{grid-template-columns:26px 1fr auto;row-gap:2px}.alist .ic{grid-row:1 / 3}.alist .am{grid-column:3;grid-row:1}.alist .tx{grid-column:2 / 4;grid-row:2;text-align:left}.acard .ah{flex-direction:column;gap:6px}}
 .ainfo b{color:var(--ink)}
 .pill.bezahlt{background:var(--ok-bg);color:var(--ok)}
 .pill.offen{background:var(--red-bg);color:var(--red)}
@@ -1306,11 +1325,15 @@ function renderAbsList(){
   var L=(S.absences||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
   document.getElementById('absList').innerHTML=L.length?L.map(function(a){
     var ss=absStatus(a), tot=a.entries.reduce(function(x,e){return x+e.amount;},0), les=a.entries.reduce(function(x,e){return x+e.lessons;},0);
-    var done=ss.every(function(x){return x.txt==='✓ verrechnet'||!x.st;});
-    return '<div class="gitem'+(done?' off':'')+'" style="align-items:flex-start"><div class="gi"><b>'+fmtDate(a.from)+(a.to!==a.from?' – '+fmtDate(a.to):'')+(a.note?' · '+esc(a.note):'')+'</b>'+
-      '<small>'+num(les)+' Stunden · Gutschriften '+money(tot)+(done?' · alles verrechnet':'')+'</small>'+
-      '<div class="ainfo">'+ss.map(function(x){return '<b>'+esc(x.st?x.st.name:'–')+'</b> '+esc(x.e.lang)+' '+money(x.e.amount)+': '+x.txt;}).join('<br>')+'</div></div>'+
-      '<button type="button" class="link muted" data-adel="'+a.id+'">löschen</button></div>';}).join('')
+    var ok=ss.filter(function(x){return x.txt==='✓ verrechnet'||!x.st;}).length, done=ok===ss.length;
+    return '<div class="acard'+(done?' done':'')+'"><div class="ah"><div><b>'+fmtDate(a.from)+(a.to!==a.from?' – '+fmtDate(a.to):'')+(a.note?' · '+esc(a.note):'')+'</b>'+
+      '<small>'+num(les)+' Stunden · Gutschriften '+money(tot)+'</small></div>'+
+      (done?'<span class="pill bezahlt">✓ komplett verrechnet</span>':'<span class="pill soon2">'+ok+' von '+ss.length+' verrechnet</span>')+'</div>'+
+      '<div class="bar ok" style="height:6px;margin:10px 0 6px"><i style="width:'+(ss.length?ok/ss.length*100:0)+'%"></i></div>'+
+      '<ul class="alist">'+ss.map(function(x){var st=x.txt==='✓ verrechnet'?'ok':x.txt.indexOf('wird mit')===0?'plan':!x.st?'ok':'open';
+        return '<li class="'+st+'"><span class="ic" aria-hidden="true">'+(st==='ok'?'✓':st==='plan'?'→':'')+'</span><span class="nm"><b>'+esc(x.st?x.st.name:'(gelöscht)')+'</b> <small>'+esc(x.e.lang)+' · '+num(x.e.lessons)+' Std.</small></span>'+
+          '<span class="tx">'+(st==='ok'?'gutgeschrieben':x.txt)+'</span><span class="am">'+money(x.e.amount)+'</span></li>';}).join('')+'</ul>'+
+      '<div style="text-align:right"><button type="button" class="link muted" data-adel="'+a.id+'">Ausfall löschen</button></div></div>';}).join('')
     :'<p class="muted" style="margin:0">Noch keine Ausfälle eingetragen.</p>';
 }
 function openAbsList(){renderAbsList(); openDlg(dAL);}
