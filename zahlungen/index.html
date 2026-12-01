@@ -104,24 +104,35 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pill.cred{background:#E6F2EC;color:var(--ok)}
 .ainfo{font-size:13px;color:var(--muted);margin-top:4px}
 .acard{border:1px solid var(--line);border-radius:16px;padding:14px 14px 6px}
+.credbox{background:#F4FAF6;border:1px solid #CFE5D9;border-radius:16px;padding:14px 16px;margin-bottom:8px}
+.credbox .cbh{display:flex;justify-content:space-between;align-items:baseline;font-size:16px}
+.credbox .cbh span{font-weight:700;font-size:20px;color:var(--ok)}
+.cbr{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #D9EBE1}
+.cbn b{display:block}.cbn small{color:var(--muted);font-size:13px}
+.cba{font-weight:700;font-variant-numeric:tabular-nums}
+.cbb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.cbr{grid-template-columns:1fr auto}.cbb{grid-column:1 / -1;justify-content:flex-start}}
+.alist .act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.alist .act .btn{padding:5px 10px;font-size:13px}
 .acard.done{background:#F6FAF8;border-color:#CFE5D9}
 .acard .ah{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .acard .ah b{display:block}
 .acard .ah small{color:var(--muted);font-size:13px}
 .pill.soon2{background:var(--blue-bg);color:var(--cobalt)}
 .alist{list-style:none;margin:0;padding:0}
-.alist li{display:grid;grid-template-columns:26px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.alist li{display:grid;grid-template-columns:26px 1fr auto;column-gap:10px;row-gap:4px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.alist .ic{grid-row:1 / 3}.alist .am{grid-column:3;grid-row:1}.alist .tx,.alist .act{grid-column:2 / 4;grid-row:2;text-align:left;justify-content:flex-start}
 .alist li:first-child{border-top:0}
 .alist .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
 .alist li.ok .ic{background:var(--ok);color:#fff}
 .alist li.plan .ic{background:var(--blue-bg);color:var(--cobalt);font-size:12px}
 .alist li.open .ic{border:1.5px solid #B8C1DA;color:#B8C1DA}
 .alist .nm small{color:var(--muted)}
-.alist .tx{font-size:13px;color:var(--muted);text-align:right}
+.alist .tx{font-size:13px;color:var(--muted)}
 .alist li.ok .tx{color:var(--ok);font-weight:600}
 .alist .am{font-weight:600;font-variant-numeric:tabular-nums;min-width:60px;text-align:right}
 .alist li.ok .am{color:var(--muted);text-decoration:line-through}
-@media (max-width:520px){.alist li{grid-template-columns:26px 1fr auto;row-gap:2px}.alist .ic{grid-row:1 / 3}.alist .am{grid-column:3;grid-row:1}.alist .tx{grid-column:2 / 4;grid-row:2;text-align:left}.acard .ah{flex-direction:column;gap:6px}}
+@media (max-width:520px){.acard .ah{flex-direction:column;gap:6px}}
 .ainfo b{color:var(--ink)}
 .pill.bezahlt{background:var(--ok-bg);color:var(--ok)}
 .pill.offen{background:var(--red-bg);color:var(--red)}
@@ -422,7 +433,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 <!-- Ausfall -->
 <dialog id="dlgAbs"><form class="dlg" id="formAbs" method="dialog" novalidate>
   <h2>Ausfall eintragen</h2>
-  <p class="sub" style="margin-top:-10px;font-size:14px">Für Unterricht, der von deiner Seite ausfällt. Die Schüler bekommen eine Gutschrift, die automatisch von ihrer nächsten Zahlung abgezogen wird.</p>
+  <p class="sub" style="margin-top:-10px;font-size:14px">Für Unterricht, der von deiner Seite ausfällt. Jeder ausgewählte Schüler bekommt eine Gutschrift. Sie bleibt offen, bis du sie abhakst.</p>
   <div class="row2">
     <label class="f"><span>Von</span><input type="hidden" name="afrom"><input type="text" class="dinp" data-for="afrom" inputmode="numeric" placeholder="TT.MM.JJJJ" autocomplete="off" maxlength="10"></label>
     <label class="f"><span>Bis</span><input type="hidden" name="ato"><input type="text" class="dinp" data-for="ato" inputmode="numeric" placeholder="TT.MM.JJJJ" autocomplete="off" maxlength="10"></label>
@@ -505,6 +516,7 @@ function migrate(d){
       st.parts=st.langs.map(function(l){return {lang:l,fee:(+st.fee||0)/n,perMonth:(+st.perMonth||0)/n};});
     }
     if(st.type==='monat' && !st.hist) st.hist=[{from:st.start?st.start.slice(0,7):'2000-01',parts:st.parts}];
+    if(st.paid) Object.keys(st.paid).forEach(function(k){ var p=st.paid[k]; if(p.credit>0){ p.amount=Math.round((+p.amount+ +p.credit)*100)/100; delete p.credit; d._creditFix=(d._creditFix||0)+1; } });
     if(st.type==='stunde' && !st.prices){st.prices={}; st.langs.forEach(function(l){st.prices[l]=+st.price||0;});}
   });
   return d;
@@ -551,33 +563,28 @@ function items(st,uptoYm){
   if(st.status==='bald') return out;
   if(st.type==='monat'){
     if(!st.start) return out;
-    var ym=ymOf(st.start), guard=0, cq=creditsOf(st);
+    var ym=ymOf(st.start), guard=0;
     while(ym<=uptoYm && guard++<600){
       var due=dueOf(st,ym);
       if(!inPause(st,due) && !(st.status==='beendet' && st.end && due>st.end) && !(st.waived&&st.waived[ym])){
         var p=(st.paid||{})[ym], parts=partsFor(st,ym);
         var tot=parts.reduce(function(a,x){return a+(+x.fee||0);},0);
-        // Gutschriften aus Ausfällen: werden der nächsten Zahlung ab dem Ausfall abgezogen (bezahlte Monate behalten, was damals abgezogen wurde)
-        var cr=0;
-        if(p){ cr=consumeCredit(cq,due,+p.credit||0,true,ym); }
-        else { cr=consumeCredit(cq,due,tot,false,ym); }
-        var amount=p?p.amount:Math.round((tot-cr)*100)/100, n=0;
+        var amount=p?p.amount:tot, n=0;
         var mn=0;
         var split=parts.map(function(x){n+=+x.perMonth||0; var mm=(+x.perMonth||0)*(+x.minutes||+st.minutes||0); mn+=mm;
           return {lang:x.lang,rev:tot?(+x.fee||0)*amount/tot:amount/parts.length,lessons:+x.perMonth||0,minutes:mm};});
-        out.push({kind:'monat',key:ym,ym:ym,due:due,amount:amount,base:tot,credit:cr,paid:p?p.date:null,
+        out.push({kind:'monat',key:ym,ym:ym,due:due,amount:amount,paid:p?p.date:null,
           lessons:n,minutes:mn,split:split});
       }
       ym=ymAdd(ym,1);
     }
-    out.credits=cq;
   }else{
     (st.lessons||[]).forEach(function(l){
       if(ymOf(l.date)<=uptoYm && !l.waived) out.push({kind:'stunde',key:l.id,ym:ymOf(l.date),due:l.date,amount:+l.price||0,paid:l.paid||null,
         lessons:1,minutes:+l.minutes||0,split:[{lang:l.lang||st.langs[0],rev:+l.price||0,lessons:1,minutes:+l.minutes||0}]});
     });
   }
-  var cr=out.credits; out=out.sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0;}); if(cr) out.credits=cr; return out;
+  return out.sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0;});
 }
 // Beträge je Sprache, die in einem Monat galten (Änderungen gelten ab einem Monat, offene alte Monate behalten ihren Betrag)
 function partsFor(st,ym){
@@ -640,9 +647,12 @@ function absenceLessons(ym){
 function currentGroups(st){var t=today(); return (S.groups||[]).filter(function(g){return g.members.some(function(m){return m.sid===st.id&&memActiveOn(m,t);});});}
 function monthStats(ym){
   var r={rev:0,paid:0,open:0,lessons:0,minutes:0,payers:0,langs:{},per:[]};
+  var sc=settledIn(ym);
   S.students.forEach(function(st){
-    var its=monthItems(st,ym); if(!its.length) return;
-    var s={st:st,rev:0,paid:0,lessons:0,minutes:0};
+    var its=monthItems(st,ym), cr=sc.filter(function(x){return x.st===st;}); if(!its.length && !cr.length) return;
+    var s={st:st,rev:0,paid:0,lessons:0,minutes:0,credit:0};
+    cr.forEach(function(x){ s.rev-=x.e.amount; s.paid-=x.e.amount; s.credit+=x.e.amount;
+      var o=r.langs[x.e.lang]||(r.langs[x.e.lang]={rev:0,lessons:0,minutes:0}); o.rev-=x.e.amount; });
     its.forEach(function(i){
       s.rev+=i.amount; s.lessons+=i.lessons; s.minutes+=i.minutes;
       if(i.paid) s.paid+=i.amount;
@@ -651,7 +661,7 @@ function monthStats(ym){
         o.rev+=x.rev; o.lessons+=x.lessons; o.minutes+=x.minutes;
       });
     });
-    r.rev+=s.rev; r.paid+=s.paid; r.lessons+=s.lessons; r.minutes+=s.minutes;
+    r.rev+=s.rev; r.paid+=s.paid; r.lessons+=s.lessons; r.minutes+=s.minutes; r.credits=(r.credits||0)+s.credit;
     if(s.rev>0) r.payers++;
     r.per.push(s);
   });
@@ -693,34 +703,28 @@ function waiveItem(st,item,on){
   else (st.lessons||[]).forEach(function(l){if(l.id===item.key){ if(on) l.waived=today(); else delete l.waived; }});
 }
 /* ---------- Ausfälle und Gutschriften ----------
-   S.absences=[{id,from,to,note,entries:[{sid,lang,lessons,amount}]}]
-   Jede Zeile ist eine Gutschrift für einen Schüler in einer Sprache. */
-function creditsOf(st){
+   S.absences=[{id,from,to,note,entries:[{sid,lang,lessons,amount,settled:{date,how}}]}]
+   Jede Zeile ist eine Gutschrift für einen Schüler in einer Sprache. Sie wird NICHT automatisch verrechnet:
+   Sie bleibt offen, bis der Gründer sie abhakt – how: 'reduziert' (Schüler hat weniger gezahlt) oder 'erstattet' (Geld zurückgeschickt).
+   Erledigte Gutschriften mindern den Umsatz im Monat, in dem sie abgehakt wurden. */
+var HOW={reduziert:'weniger gezahlt',erstattet:'zurückgezahlt'};
+function creditEntries(st){
   var out=[];
-  (S.absences||[]).forEach(function(a){ a.entries.forEach(function(e){ if(e.sid===st.id && e.amount>0) out.push({from:a.from,rem:+e.amount,aid:a.id}); }); });
-  return out.sort(function(x,y){return x.from<y.from?-1:x.from>y.from?1:0;});
+  (S.absences||[]).forEach(function(a){ a.entries.forEach(function(e){ if(e.sid===st.id && e.amount>0) out.push({a:a,e:e}); }); });
+  return out.sort(function(x,y){return x.a.from<y.a.from?-1:1;});
 }
-// zieht bis zu 'max' aus den Gutschriften, die bis zum Stichtag entstanden sind; force: bereits bezahlter Monat (Abzug steht fest)
-function consumeCredit(cq,due,max,force,ym){
-  var got=0;
-  cq.forEach(function(c){ if(got>=max-1e-9 || c.rem<=0) return; if(!force && c.from>due) return; var t=Math.min(c.rem,max-got); c.rem-=t; got+=t;
-    if(force) c.paidUse=(c.paidUse||0)+t; else {c.planUse=(c.planUse||0)+t; (c.plan=c.plan||[]).push(ym);} });
-  return Math.round(got*100)/100;
+function openCredits(st){return creditEntries(st).filter(function(x){return !x.e.settled;});}
+function openCreditSum(st){return Math.round(openCredits(st).reduce(function(s,x){return s+x.e.amount;},0)*100)/100;}
+// erledigte Gutschriften eines Monats (für Umsatz und Statistik)
+function settledIn(ym){
+  var out=[];
+  (S.absences||[]).forEach(function(a){ a.entries.forEach(function(e){ if(e.settled && ymOf(e.settled.date)===ym){ var st=find(e.sid); if(st) out.push({st:st,e:e}); } }); });
+  return out;
 }
-// Verrechnungsstand jeder Gutschrift eines Schülers (bezahlt / für einen Monat eingeplant / noch übrig)
-function creditDetail(st){ if(st.type!=='monat') return []; var it=items(st,ymAdd(ymOf(today()),24)); return it.credits||[]; }
-// Stand der Gutschriften eines Schülers
-function creditState(st){
-  var total=creditsOf(st).reduce(function(a,c){return a+c.rem;},0);
-  var used=0, planned=[];
-  if(st.type==='monat'){
-    items(st,ymAdd(ymOf(today()),24)).forEach(function(i){ if(!i.credit) return; if(i.paid) used+=i.credit; else planned.push(i); });
-  }
-  return {total:total, open:Math.round((total-used)*100)/100, planned:planned};
-}
+function absLabel(a){return fmtDate(a.from).slice(0,6)+(a.to!==a.from?'–'+fmtDate(a.to):fmtDate(a.from).slice(6));}
 function payItem(st,item,date){
   date=date||today();
-  if(item.kind==='monat'){st.paid=st.paid||{}; st.paid[item.key]={date:date,amount:item.amount,credit:item.credit||0};}
+  if(item.kind==='monat'){st.paid=st.paid||{}; st.paid[item.key]={date:date,amount:item.amount};}
   else{(st.lessons||[]).forEach(function(l){if(l.id===item.key) l.paid=date;});}
 }
 function unpayItem(st,item){
@@ -746,6 +750,7 @@ function tab(){var h=(location.hash||'#uebersicht').slice(1);return ['uebersicht
 
 function banners(){
   var h='';
+  h+=creditFixBanner();
   if(!storageOk) h+='<div class="banner warn">Dein Browser lässt gerade kein Speichern zu (z. B. im privaten Fenster). Änderungen gehen beim Schließen verloren.</div>';
   if(S.demo) h+='<div class="banner"><span><b>Beispieldaten.</b> Das sind erfundene Schüler zum Ausprobieren.</span><button class="btn small" data-act="clearDemo">Beispieldaten löschen und loslegen</button></div>';
   else if(S.students.length){
@@ -753,6 +758,9 @@ function banners(){
     if(old) h+='<div class="banner warn"><span>'+(lb?'Deine letzte Sicherung ist über 30 Tage alt.':'Du hast noch keine Sicherung heruntergeladen.')+' Die Daten liegen nur in diesem Browser.</span><button class="btn small light" data-act="export">Sicherung herunterladen</button></div>';
   }
   return h;
+}
+function creditFixBanner(){
+  return S._creditFix?'<div class="banner"><span><b>Gutschriften umgestellt:</b> Sie werden nicht mehr automatisch abgezogen. Bei '+S._creditFix+(S._creditFix===1?' Zahlung':' Zahlungen')+', die du seit dem Ausfall abgehakt hast, steht jetzt wieder der volle Betrag. Die Gutschrift ist offen – hak sie unter Fälligkeiten ab („Weniger gezahlt“ oder „Zurückgezahlt“).</span><button class="btn small light" data-act="creditfixok">Verstanden</button></div>':'';
 }
 function emptyState(){
   return '<div class="card empty"><h1>Noch keine Schüler eingetragen</h1>'+
@@ -779,7 +787,7 @@ function renderOverview(){
   var h='<div class="head"><div><h1>Übersicht</h1><p class="sub">Umsatz und Zahlungen im gewählten Monat</p></div>'+
     '<div class="monthnav"><button data-act="prev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(viewYm)+'</span><button data-act="next" aria-label="Nächster Monat">›</button></div></div>';
   h+='<div class="grid tiles">'+
-    tile('Umsatz im Monat',money(r.rev),r.payers+' zahlende Schüler','dark')+
+    tile('Umsatz im Monat',money(r.rev),r.payers+' zahlende Schüler'+(r.credits?' · nach '+money(r.credits)+' Gutschriften':''),'dark')+
     tile('Schüler',act,'aktiv'+(bald?' · '+bald+' startet bald':'')+(pau?' · '+pau+' pausiert':''))+
     tile('Ø pro Schüler',r.payers?money(r.rev/r.payers):'–','Umsatz ÷ zahlende Schüler')+
     tile('Unterrichtsstunden',num(r.lessons),(r.minutes?mins(r.minutes)+' insgesamt':'—')+(r.groupLessons?' · davon '+num(r.groupLessons)+' in Gruppen':'')+(r.cancelled?' · '+num(r.cancelled)+' ausgefallen':''))+
@@ -798,15 +806,15 @@ function renderOverview(){
       return '<tr><td><b>'+esc(r.st.name)+'</b></td><td class="muted small">'+r.its.map(function(i){return i.kind==='monat'?shortYm(i.ym):'Stunde '+fmtDate(i.due).slice(0,6);}).join(', ')+'</td>'+
         '<td class="num"><b>'+money(r.sum)+'</b></td><td class="num"><a class="link" href="#faellig">Zu den Fälligkeiten</a></td></tr>';}).join('')+'</tbody></table>':'')+
   '</div>';
-  // Gutschriften aus Ausfällen
+  // Offene Gutschriften aus Ausfällen (getrennt von den Zahlungen)
   if((S.absences||[]).length){
-    var cr=S.students.map(function(st){var c=creditState(st); return {st:st,c:c};}).filter(function(x){return x.c.open>0.004;});
-    var ctot=cr.reduce(function(a,x){return a+x.c.open;},0);
-    h+='<div class="card" style="margin-top:14px"><div class="head" style="margin-bottom:'+(cr.length?'12px':'0')+';align-items:center"><div><h2 style="margin:0">Gutschriften aus Ausfällen</h2>'+
-      '<p class="sub" style="margin:2px 0 0;font-size:14px">Was du deinen Schülern noch gutschreibst. Wird automatisch von der nächsten Zahlung abgezogen.</p></div>'+
+    var cr=S.students.map(function(st){return {st:st,list:openCredits(st),sum:openCreditSum(st)};}).filter(function(x){return x.sum>0.004;});
+    var ctot=cr.reduce(function(a,x){return a+x.sum;},0);
+    h+='<div class="card" style="margin-top:14px"><div class="head" style="margin-bottom:'+(cr.length?'12px':'0')+';align-items:center"><div><h2 style="margin:0">Offene Gutschriften</h2>'+
+      '<p class="sub" style="margin:2px 0 0;font-size:14px">Was du deinen Schülern wegen ausgefallener Stunden noch schuldest – bis du es abhakst.</p></div>'+
       '<div style="text-align:right"><div style="font-size:26px;font-weight:700;color:'+(ctot?'var(--ink)':'var(--ok)')+'">'+money(ctot)+'</div><button class="link" data-act="abslist" style="padding-right:0">Alle Ausfälle</button></div></div>'+
-      (cr.length?'<table class="per"><tbody>'+cr.map(function(x){var pl=x.c.planned;
-        return '<tr><td><b>'+esc(x.st.name)+'</b></td><td class="muted small">'+(pl.length?'wird mit '+pl.map(function(i){return shortYm(i.ym);}).join(', ')+' verrechnet':'noch keine Zahlung fällig')+'</td><td class="num"><b>'+money(x.c.open)+'</b></td></tr>';}).join('')+'</tbody></table>':'')+'</div>';
+      (cr.length?'<table class="per"><tbody>'+cr.map(function(x){
+        return '<tr><td><b>'+esc(x.st.name)+'</b></td><td class="muted small">Ausfall '+x.list.map(function(c){return absLabel(c.a);}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ')+'</td><td class="num"><b>'+money(x.sum)+'</b></td></tr>';}).join('')+'</tbody></table>':'')+'</div>';
   }
   // Sprachen
   var L=Object.keys(r.langs).sort(function(a,b){return r.langs[b].rev-r.langs[a].rev;});
@@ -864,7 +872,7 @@ function studentCard(st){
     return '<span class="lchip"><i'+(f?' style="background-image:url(../assets/img/flags/'+f+'.svg)"':'')+'></i>'+esc(l)+(st.langs.length>1?' <em>'+esc(amt[l])+'</em>':'')+grpOf(l)+'</span>';}).join('')+'</div>';
   h+='<div class="sc-foot"><div><small>'+(st.status==='bald'?'Start':st.status==='beendet'?'Dabei':'Dabei seit')+'</small>'+fmtDate(st.start)+(st.status==='beendet'&&st.end?' – '+fmtDate(st.end):'')+'</div>'+
     '<div><small>'+(m?'Stichtag':'Stunden')+'</small>'+(m?'jeden '+parts(st.start)[2]+'.':(st.lessons||[]).length+' eingetragen')+'</div>'+
-    (function(){var c=m&&(S.absences||[]).length?creditState(st):null; return c&&c.open>0.004?'<div title="Gutschrift aus Ausfall, wird mit der nächsten Zahlung verrechnet"><small>Gutschrift</small><b style="color:var(--ok)">'+money(c.open)+'</b></div>':'';})()+
+    (function(){var c=(S.absences||[]).length?openCreditSum(st):0; return c>0.004?'<div title="Offene Gutschrift aus Ausfall – abhaken unter Fälligkeiten oder Ausfälle"><small>Gutschrift offen</small><b style="color:var(--ok)">'+money(c)+'</b></div>':'';})()+
     (!m?'<button class="btn small light" data-act="lesson" data-id="'+st.id+'">+ Stunde</button>':'')+'</div>';
   return h+'</article>';
 }
@@ -899,6 +907,12 @@ function renderDue(){
     '<div class="card count ueber"><span class="n">'+over.length+'</span><div><b>überfällig</b><div class="small muted">'+money(sumOver)+'</div></div></div>'+
     '<div class="card count soon"><span class="n">'+soon.length+'</span><div><b>anstehend</b><div class="small muted">'+money(sumSoon)+' in '+S.soonDays+' Tagen</div></div></div>'+
     '<div class="card count done"><span class="n">'+done.length+'</span><div><b>erledigt</b><div class="small muted">nichts offen</div></div></div></div>';
+  var oc=S.students.map(function(st){return {st:st,list:openCredits(st),sum:openCreditSum(st)};}).filter(function(x){return x.sum>0.004;});
+  if(oc.length) h+='<div class="credbox"><div class="cbh"><b>Offene Gutschriften</b><span>'+money(oc.reduce(function(a,x){return a+x.sum;},0))+'</span></div>'+
+    '<p class="small muted" style="margin:2px 0 8px">Getrennt von den Zahlungen. Hak eine Gutschrift ab, wenn der Schüler weniger gezahlt hat oder du ihm das Geld zurückgeschickt hast.</p>'+
+    oc.map(function(x){return '<div class="cbr"><div class="cbn"><b>'+esc(x.st.name)+'</b><small>Ausfall '+x.list.map(function(c){return absLabel(c.a);}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(', ')+'</small></div>'+
+      '<span class="cba">'+money(x.sum)+'</span><span class="cbb"><button class="btn small ok" data-act="settle" data-how="reduziert" data-id="'+x.st.id+'">Weniger gezahlt</button>'+
+      '<button class="btn small light" data-act="settle" data-how="erstattet" data-id="'+x.st.id+'">Zurückgezahlt</button></span></div>';}).join('')+'</div>';
   if(over.length) h+=sec('Überfällig')+over.map(dueRow).join('');
   if(soon.length) h+=sec('Anstehend')+soon.map(dueRow).join('');
   if(done.length) h+=sec('Erledigt')+done.map(dueRow).join('');
@@ -920,11 +934,11 @@ function dueRow(r){
     h+='<div><span class="pill done">✓ erledigt</span><span class="k" style="margin-top:4px">'+(r.lastPaid?'zuletzt bezahlt am '+fmtDate(r.lastPaid.paid):'noch keine Zahlung')+'</span></div>';
   }
   if(r.cat==='done'){
-    h+='<div><span class="k">Nächste Zahlung</span>'+(r.next?money(r.next.amount)+' am '+fmtDate(r.next.due)+(r.next.credit?'<span class="k">'+money(r.next.base)+' − '+money(r.next.credit)+' Gutschrift</span>':''):'<span class="muted">–</span>')+'</div>';
+    h+='<div><span class="k">Nächste Zahlung</span>'+(r.next?money(r.next.amount)+' am '+fmtDate(r.next.due):'<span class="muted">–</span>')+'</div>';
   }else{
     var more=r.open.length-1;
     h+='<div><span class="k">'+(more>0?'Offen insgesamt':'Betrag')+'</span><span class="amt">'+money(r.sum)+'</span>'+
-      (r.open.some(function(i){return i.credit;})?'<span class="k" style="color:var(--ok)">'+r.open.filter(function(i){return i.credit;}).map(function(i){return shortYm(i.ym)+': '+money(i.base)+' − '+money(i.credit)+' Gutschrift';}).join(', ')+'</span>':'')+
+      (openCreditSum(st)>0.004?'<span class="k" style="color:var(--ok)">+ Gutschrift '+money(openCreditSum(st))+' offen (siehe oben)</span>':'')+
       (more>0?'<span class="k">'+r.open.length+' Zahlungen: '+r.open.map(function(i){return (i.kind==='monat'?shortYm(i.ym):fmtDate(i.due).slice(0,6))+' '+money(i.amount);}).join(', ')+'</span>':'')+'</div>';
   }
   h+='<div class="c-stich"><span class="k">Stichtag</span>'+stich(st)+'</div>';
@@ -980,6 +994,8 @@ function monthAgg(ym,basis){
       if(i.amount>0) r.studs[st.id]=c;
     });
   });
+  settledIn(ym).forEach(function(x){ var a=x.e.amount, c=x.st.country||'Ohne Angabe';
+    r.tot-=a; r.langs[x.e.lang]=(r.langs[x.e.lang]||0)-a; r.countries[c]=(r.countries[c]||0)-a; });
   return r;
 }
 function windowMonths(all){
@@ -1279,7 +1295,7 @@ function absTotal(){
     r.classList.toggle('off',!on); r.querySelector('.am').textContent=on&&l?'− '+money(a):'–';
     if(on&&l){tot+=a; les+=l; n++;}
   });
-  document.getElementById('absTotal').innerHTML=n?'Zusammen <b>'+num(les)+' Stunden</b> bei <b>'+n+'</b> '+(n===1?'Schüler':'Schülern')+' · Gutschriften <b>'+money(tot)+'</b>. Sie werden jeweils von der nächsten Monatszahlung abgezogen.':'Noch keine Stunden ausgewählt.';
+  document.getElementById('absTotal').innerHTML=n?'Zusammen <b>'+num(les)+' Stunden</b> bei <b>'+n+'</b> '+(n===1?'Schüler':'Schülern')+' · Gutschriften <b>'+money(tot)+'</b>. Sie bleiben offen, bis du sie abhakst.':'Noch keine Stunden ausgewählt.';
 }
 document.getElementById('absRows').addEventListener('input',function(e){var r=e.target.closest('.arow'); if(r) absTouched[r.dataset.k]=1; absTotal();});
 document.getElementById('absRows').addEventListener('change',function(e){var r=e.target.closest('.arow'); if(r) absTouched[r.dataset.k]=1; absTotal();});
@@ -1309,43 +1325,37 @@ fA.addEventListener('submit',function(e){
   toast('Ausfall eingetragen · Gutschriften '+money(entries.reduce(function(x,e){return x+e.amount;},0)),function(){S.absences.splice(S.absences.indexOf(a),1);save();renderAbsList();render();});
 });
 // Liste: jeder Ausfall mit Stand der Gutschriften je Schüler
-function absStatus(a){
-  var res=[], det={};
-  a.entries.forEach(function(e){
-    var st=find(e.sid); if(!st) {res.push({e:e,st:null,txt:'Schüler gelöscht'});return;}
-    var cs=det[e.sid]||(det[e.sid]=creditDetail(st)), mine=cs.filter(function(c){return c.aid===a.id;});
-    var paid=mine.reduce(function(x,c){return x+(c.paidUse||0);},0), plan=mine.reduce(function(x,c){return x+(c.planUse||0);},0);
-    var months=[]; mine.forEach(function(c){(c.plan||[]).forEach(function(m){if(months.indexOf(m)<0) months.push(m);});});
-    var txt = paid>=e.amount-0.005 ? '✓ verrechnet' : plan>0 ? 'wird mit '+months.map(shortYm).join(', ')+' verrechnet' : paid>0 ? 'teilweise verrechnet' : 'offen';
-    res.push({e:e,st:st,txt:txt,paid:paid});
-  });
-  return res;
-}
 function renderAbsList(){
   var L=(S.absences||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
   document.getElementById('absList').innerHTML=L.length?L.map(function(a){
-    var ss=absStatus(a), tot=a.entries.reduce(function(x,e){return x+e.amount;},0), les=a.entries.reduce(function(x,e){return x+e.lessons;},0);
-    var ok=ss.filter(function(x){return x.txt==='✓ verrechnet'||!x.st;}).length, done=ok===ss.length;
+    var tot=a.entries.reduce(function(x,e){return x+e.amount;},0), les=a.entries.reduce(function(x,e){return x+e.lessons;},0);
+    var ok=a.entries.filter(function(e){return e.settled||!find(e.sid);}).length, n=a.entries.length, done=ok===n;
     return '<div class="acard'+(done?' done':'')+'"><div class="ah"><div><b>'+fmtDate(a.from)+(a.to!==a.from?' – '+fmtDate(a.to):'')+(a.note?' · '+esc(a.note):'')+'</b>'+
       '<small>'+num(les)+' Stunden · Gutschriften '+money(tot)+'</small></div>'+
-      (done?'<span class="pill bezahlt">✓ komplett verrechnet</span>':'<span class="pill soon2">'+ok+' von '+ss.length+' verrechnet</span>')+'</div>'+
-      '<div class="bar ok" style="height:6px;margin:10px 0 6px"><i style="width:'+(ss.length?ok/ss.length*100:0)+'%"></i></div>'+
-      '<ul class="alist">'+ss.map(function(x){var st=x.txt==='✓ verrechnet'?'ok':x.txt.indexOf('wird mit')===0?'plan':!x.st?'ok':'open';
-        return '<li class="'+st+'"><span class="ic" aria-hidden="true">'+(st==='ok'?'✓':st==='plan'?'→':'')+'</span><span class="nm"><b>'+esc(x.st?x.st.name:'(gelöscht)')+'</b> <small>'+esc(x.e.lang)+' · '+num(x.e.lessons)+' Std.</small></span>'+
-          '<span class="tx">'+(st==='ok'?'gutgeschrieben':x.txt)+'</span><span class="am">'+money(x.e.amount)+'</span></li>';}).join('')+'</ul>'+
+      (done?'<span class="pill bezahlt">✓ komplett erledigt</span>':'<span class="pill soon2">'+ok+' von '+n+' erledigt</span>')+'</div>'+
+      '<div class="bar ok" style="height:6px;margin:10px 0 6px"><i style="width:'+(n?ok/n*100:0)+'%"></i></div>'+
+      '<ul class="alist">'+a.entries.map(function(e,k){var st=find(e.sid), cls=e.settled||!st?'ok':'open';
+        return '<li class="'+cls+'"><span class="ic" aria-hidden="true">'+(cls==='ok'?'✓':'')+'</span><span class="nm"><b>'+esc(st?st.name:'(gelöscht)')+'</b> <small>'+esc(e.lang)+' · '+num(e.lessons)+' Std.</small></span>'+
+          (e.settled?'<span class="tx">erledigt am '+fmtDate(e.settled.date)+' · '+HOW[e.settled.how]+' <button type="button" class="link muted" data-aun="'+a.id+'|'+k+'" style="padding:0 0 0 4px">rückgängig</button></span>'
+            :st?'<span class="act"><button type="button" class="btn ok" data-ase="'+a.id+'|'+k+'" data-how="reduziert">Weniger gezahlt</button><button type="button" class="btn light" data-ase="'+a.id+'|'+k+'" data-how="erstattet">Zurückgezahlt</button></span>':'<span class="tx">Schüler gelöscht</span>')+
+          '<span class="am">'+money(e.amount)+'</span></li>';}).join('')+'</ul>'+
       '<div style="text-align:right"><button type="button" class="link muted" data-adel="'+a.id+'">Ausfall löschen</button></div></div>';}).join('')
     :'<p class="muted" style="margin:0">Noch keine Ausfälle eingetragen.</p>';
 }
+function absEntry(ref){var p=ref.split('|'), a=(S.absences||[]).filter(function(x){return x.id===p[0];})[0]; return a?a.entries[+p[1]]:null;}
 function openAbsList(){renderAbsList(); openDlg(dAL);}
 document.getElementById('btnNewAbs').addEventListener('click',openAbs);
 document.getElementById('absList').addEventListener('click',function(e){
+  var se=e.target.closest('[data-ase]'), un=e.target.closest('[data-aun]');
+  if(se){var en=absEntry(se.dataset.ase); if(en){en.settled={date:today(),how:se.dataset.how}; save(); renderAbsList(); render();} return;}
+  if(un){var en2=absEntry(un.dataset.aun); if(en2){delete en2.settled; save(); renderAbsList(); render();} return;}
   var b=e.target.closest('[data-adel]'); if(!b) return;
   var a=(S.absences||[]).filter(function(x){return x.id===b.dataset.adel;})[0]; if(!a) return;
-  if(absStatus(a).some(function(x){return x.paid>0;})){
-    ask('Ausfall kann nicht gelöscht werden','Die Gutschrift ist schon mit einer Zahlung verrechnet. Nimm zuerst unter Fälligkeiten diese Zahlung zurück („Letzte Zahlung zurücknehmen“), dann kannst du den Ausfall löschen.','OK',function(){});
+  if(a.entries.some(function(x){return x.settled;})){
+    ask('Ausfall kann nicht gelöscht werden','Bei diesem Ausfall sind schon Gutschriften als erledigt abgehakt. Nimm das zuerst zurück („rückgängig“ bei dem Schüler), dann kannst du den Ausfall löschen.','OK',function(){});
     return;
   }
-  ask('Ausfall löschen?','Die Gutschriften dieses Ausfalls verschwinden, die Zahlungen werden wieder in voller Höhe fällig.','Löschen',function(){
+  ask('Ausfall löschen?','Der Ausfall und seine offenen Gutschriften verschwinden. Zahlungen sind davon nicht betroffen.','Löschen',function(){
     var idx=S.absences.indexOf(a); S.absences.splice(idx,1); save(); renderAbsList(); render();
     toast('Ausfall gelöscht',function(){S.absences.splice(idx,0,a);save();renderAbsList();render();});
   });
@@ -1720,6 +1730,9 @@ app.addEventListener('click',function(e){
     else if(a==='filter'){stFilter=b.dataset.f; render();}
   else if(a==='groups') openGroups();
   else if(a==='abs') openAbs();
+  else if(a==='creditfixok'){ delete S._creditFix; save(); render(); }
+  else if(a==='settle'){ var oc2=openCredits(st), how=b.dataset.how, d0=today(); oc2.forEach(function(x){x.e.settled={date:d0,how:how};}); save(); render();
+      toast('Gutschrift '+money(oc2.reduce(function(a,x){return a+x.e.amount;},0))+' für '+st.name+' erledigt ('+HOW[how]+')',function(){oc2.forEach(function(x){delete x.e.settled;});save();render();}); }
   else if(a==='abslist') openAbsList();
   else if(a==='prev'){viewYm=ymAdd(viewYm,-1);render();}
   else if(a==='next'){viewYm=ymAdd(viewYm,1);render();}
