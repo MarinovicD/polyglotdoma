@@ -507,6 +507,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     <label class="f"><span id="itRateLab">Kurs: 1 $ = … €</span><input type="number" name="irate" min="0" step="0.0001" inputmode="decimal"></label>
   </div>
   <datalist id="countryList2"></datalist>
+  <label class="chk" style="margin:0 0 12px"><input type="checkbox" name="itrial"> Probestunde (ohne italki-Gebühr)</label>
   <div class="banner warn hide" id="itSim" style="margin:-4px 0 12px;padding:8px 12px"></div>
   <div class="calc" id="itCalc"></div>
   <p class="err" id="errIt"></p>
@@ -1619,11 +1620,16 @@ function getRate(date){
   });
 }
 function lastRate(){var ks=Object.keys(S.fx||{}).filter(function(k){return k.split('|')[1]===S.currency;}).sort(); return ks.length?S.fx[ks[ks.length-1]]:null;}
+// Gebühr: Probestunde 0 %, sonst die bei der Stunde gespeicherte bzw. aktuelle Gebühr
+function itFeeFor(){
+  if(fIt.elements.itrial.checked) return 0;
+  var l=itEdit?itLessons().filter(function(x){return x.id===itEdit;})[0]:null;
+  return l&&!l.trial&&l.fee!=null?+l.fee:S.italki.fee;
+}
 function itCalc(){
-  var E=fIt.elements, u=+E.iusd.value||0, fee=itEdit?(+(itLessons().filter(function(l){return l.id===itEdit;})[0]||{}).fee):S.italki.fee, r=+E.irate.value||0;
-  if(isNaN(fee)) fee=S.italki.fee;
+  var E=fIt.elements, u=+E.iusd.value||0, r=+E.irate.value||0, fee=itFeeFor();
   var net=Math.round(u*(1-fee/100)*100)/100, e=Math.round(net*r*100)/100, m=+E.imin.value||0;
-  document.getElementById('itCalc').innerHTML=u?(usd(u)+' laut Profil − '+num(fee)+' % italki-Gebühr = <b>'+usd(net)+'</b>'+(r?' → bei dir <b>'+money(e)+'</b>'+(m?' · '+money(e/m*60)+' pro 60 Min.':''):'')):'Gib den Preis so ein, wie er in deinem italki-Profil steht. Die Gebühr ziehe ich ab.';
+  document.getElementById('itCalc').innerHTML=u?((fee?usd(u)+' laut Profil − '+num(fee)+' % italki-Gebühr = <b>'+usd(net)+'</b>':'<b>'+usd(u)+'</b> – Probestunde, keine Gebühr')+(r?' → bei dir <b>'+money(e)+'</b>'+(m?' · '+money(e/m*60)+' pro 60 Min.':''):'')):'Gib den Preis so ein, wie er in deinem italki-Profil steht. Die Gebühr ziehe ich ab (bei Probestunden nicht).';
 }
 function loadRate(){
   var E=fIt.elements, d=E.idate.value, lab=document.getElementById('itRateLab'), tok=++itRateTok, sign=CUR_SIGN[S.currency]||S.currency;
@@ -1652,7 +1658,7 @@ function openIt(id){
   var langs=allLangs(); E.ilang.innerHTML=langs.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
   E.idate.value=l?l.date:today(); E.iname.value=l?l.name:''; E.icountry.value=l?(l.country||''):'';
   E.ilang.value=l?l.lang:(last?last.lang:langs[0]); E.imin.value=l?l.minutes:(last?last.minutes:60); E.iusd.value=l?l.usd:'';
-  E.irate.value=l?l.rate:''; syncDates(fIt);
+  E.irate.value=l?l.rate:''; E.itrial.checked=!!(l&&l.trial); syncDates(fIt);
   var sign=CUR_SIGN[S.currency]||S.currency;
   document.getElementById('itRateLab').textContent=l?'Kurs (gespeichert): 1 $ = … '+sign:'Kurs: 1 $ = … '+sign;
   itCalc(); openDlg(dIt); if(!l){ loadRate(); setTimeout(function(){E.iname.focus();},50); }
@@ -1680,9 +1686,9 @@ fIt.addEventListener('submit',function(e){
   if(!(+E.irate.value>0)){err.textContent='Bitte den Kurs eintragen (1 $ = … '+(CUR_SIGN[S.currency]||S.currency)+').';return;}
   var name=E.iname.value.trim().replace(/\s+/g,' '), known=itNamesList().filter(function(n){return norm(n)===norm(name);})[0]; if(known) name=known;
   var c=E.icountry.value.trim();
-  var data={date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
+  var data={trial:E.itrial.checked,fee:itFeeFor(),date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
   if(itEdit){ var l=itLessons().filter(function(x){return x.id===itEdit;})[0]; for(var k in data) l[k]=data[k]; }
-  else { data.id=uid(); data.fee=S.italki.fee; S.italki.lessons.push(data); }
+  else { data.id=uid(); S.italki.lessons.push(data); }
   itYm=ymOf(data.date); save(); closeDlg(dIt); render();
   toast((itEdit?'Gespeichert':'italki-Stunde eingetragen')+' · '+money(itEur(itEdit?itLessons().filter(function(x){return x.id===itEdit;})[0]:data)));
 });
@@ -1700,19 +1706,19 @@ function itToggleChip(){
 }
 function renderItalki(){
   var ls=itIn(itYm).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
-  var h='<div class="head"><div><h1>italki</h1><p class="sub">Preise wie in deinem Profil in $, abzüglich '+num(S.italki.fee)+' % Gebühr, umgerechnet mit dem Kurs des Unterrichtstags.</p></div>'+
+  var h='<div class="head"><div><h1>italki</h1><p class="sub">Preise wie in deinem Profil in $, abzüglich '+num(S.italki.fee)+' % Gebühr (Probestunden ohne), umgerechnet mit dem Kurs des Unterrichtstags.</p></div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap">'+itToggleChip()+'<button class="btn" data-act="itadd">+ italki-Stunde</button></div></div>';
   if(!itLessons().length) return h+'<div class="card empty"><h2>Noch keine italki-Stunden</h2><p>Trag eine Stunde mit Datum, Name, Dauer und dem Preis aus deinem Profil ein. Der Schüler erscheint dann automatisch, ohne dass du ihn extra anlegen musst. In Übersicht und Statistik kannst du italki jederzeit ein- oder ausblenden.</p><button class="btn" data-act="itadd">+ italki-Stunde</button></div>';
   var rev=0,gross=0,net=0,min=0,names={};
   ls.forEach(function(l){rev+=itEur(l); gross+=+l.usd; net+=itNetUsd(l); min+=+l.minutes; names[itId(l.name)]=1;});
   h+='<div class="head" style="margin-bottom:14px"><div></div><div class="monthnav"><button data-act="itprev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(itYm)+'</span><button data-act="itnext" aria-label="Nächster Monat">›</button></div></div>';
   h+='<div class="grid tiles" style="margin-bottom:14px">'+
-    tile('Bei dir angekommen',money(rev)+' <small style="font-size:16px;font-weight:600;opacity:.75">('+usd(gross)+')</small>','nach '+num(S.italki.fee)+' % Gebühr','dark')+
+    tile('Bei dir angekommen',money(rev)+' <small style="font-size:16px;font-weight:600;opacity:.75">('+usd(gross)+')</small>','nach Gebühr'+(ls.some(function(l){return l.trial;})?' · Probestunden ohne Gebühr':''),'dark')+
     tile('Stunden',num(ls.length),min?mins(min)+' insgesamt':'—')+
     tile('Pro 60 Minuten',min?money(rev/min*60):'–','nach Gebühr, umgerechnet')+
     tile('Schüler',Object.keys(names).length,'in diesem Monat')+'</div>';
   h+='<div class="card"><h2>Stunden im '+MONTHS[parts(itYm)[1]-1]+'</h2>'+(ls.length?'<div class="itlist">'+ls.map(function(l){
-      return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
+      return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+(l.trial?'<span class="pill itk">Probestunde</span> ':'')+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
         '<div class="ita"><b>'+money(itEur(l))+'</b><small>('+usd(l.usd)+')</small></div>'+
         '<button class="ib" data-act="itedit" data-id="'+l.id+'" title="Bearbeiten" aria-label="Bearbeiten">'+IC_EDIT+'</button></div>';}).join('')+'</div>'
     :'<p class="muted">In diesem Monat keine italki-Stunden.</p>')+'</div>';
