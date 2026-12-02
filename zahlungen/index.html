@@ -28,6 +28,7 @@ nav.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 nav.tabs a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:999px;font-weight:500;font-size:15px;opacity:.8}
 nav.tabs a:hover{opacity:1;background:rgba(255,255,255,.08)}
 nav.tabs a.on{background:#fff;color:var(--ink);opacity:1}
+nav.tabs .ts{display:none}
 .iconbtn{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;width:38px;height:38px;cursor:pointer;display:grid;place-items:center}
 .iconbtn:hover{background:rgba(255,255,255,.1)}
 main{padding:28px 0 80px}
@@ -80,6 +81,17 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pill.pausiert{background:#EEF0F5;color:var(--muted)}
 .pill.beendet{background:#EEF0F5;color:#7A84A6;text-decoration:none}
 .pill.grp{background:#F3ECE1;color:#7A5A2B}
+.pill.itk{background:#FDEBE3;color:#B14A1E;font-size:11px;padding:1px 7px;vertical-align:1px}
+.itlist .itr{display:grid;grid-template-columns:92px 1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.itlist .itr:first-child{border-top:0}
+.itr .itd{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.itr .itn b{display:block}.itr .itn small{color:var(--muted);font-size:12px}
+.itr .ita{text-align:right;font-variant-numeric:tabular-nums}.itr .ita b{display:block}.itr .ita small{color:var(--muted);font-size:12px}
+.itnames{display:flex;flex-wrap:wrap;gap:6px}
+.itnames span{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;background:#fff}
+.itnames small{color:var(--muted)}
+.cmp{width:100%}.cmp td,.cmp th{padding:9px 10px}.cmp th{font-size:13px}.cmp td:first-child{color:var(--muted)}
+@media (max-width:640px){.itlist .itr{grid-template-columns:1fr auto auto;gap:4px 10px}.itr .itd{grid-column:1 / -1}}
 .glist{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
 .gitem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .gitem.off{background:var(--porc);color:var(--muted)}
@@ -320,7 +332,9 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
   .wrap{padding:0 14px}
   header.top .wrap{padding-top:10px;padding-bottom:10px}
   nav.tabs{order:3;width:100%;margin-left:0;justify-content:space-between}
-  nav.tabs a{flex:1;text-align:center;padding:8px 6px}
+  nav.tabs a{flex:1 1 auto;text-align:center;padding:8px 7px;font-size:14px}
+  nav.tabs{flex-wrap:nowrap;gap:2px}
+  nav.tabs .tl{display:none}nav.tabs .ts{display:inline}
   .iconbtn{margin-left:auto}
   h1{font-size:25px}
   .tile .val{font-size:23px}
@@ -347,8 +361,9 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     <nav class="tabs">
       <a href="#uebersicht" data-tab="uebersicht">Übersicht</a>
       <a href="#schueler" data-tab="schueler">Schüler</a>
-      <a href="#faellig" data-tab="faellig">Fälligkeiten</a>
+      <a href="#faellig" data-tab="faellig"><span class="tl">Fälligkeiten</span><span class="ts">Fällig</span></a>
       <a href="#statistik" data-tab="statistik">Statistik</a>
+      <a href="#italki" data-tab="italki">italki</a>
     </nav>
     <button class="iconbtn" id="btnSettings" title="Einstellungen und Sicherung" aria-label="Einstellungen und Sicherung">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -474,6 +489,32 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
   </div>
 </div></dialog>
 
+<!-- italki-Stunde -->
+<dialog id="dlgIt"><form class="dlg" id="formIt" method="dialog" novalidate>
+  <h2 id="itTitle">italki-Stunde eintragen</h2>
+  <div class="row2">
+    <label class="f"><span>Datum</span><input type="hidden" name="idate"><input type="text" class="dinp" data-for="idate" inputmode="numeric" placeholder="TT.MM.JJJJ" autocomplete="off" maxlength="10"></label>
+    <label class="f"><span>Schüler (Name)</span><input type="text" name="iname" list="itNames" autocomplete="off" placeholder="wie auf italki"></label>
+  </div>
+  <datalist id="itNames"></datalist>
+  <div class="row3">
+    <label class="f"><span>Sprache</span><select name="ilang"></select></label>
+    <label class="f"><span>Dauer (Min.)</span><input type="number" name="imin" min="0" step="5" inputmode="numeric"></label>
+    <label class="f"><span>Preis laut Profil ($)</span><input type="number" name="iusd" min="0" step="0.01" inputmode="decimal"></label>
+  </div>
+  <div class="row2">
+    <label class="f"><span>Land (optional)</span><input type="text" name="icountry" list="countryList2" autocomplete="off"></label>
+    <label class="f"><span id="itRateLab">Kurs: 1 $ = … €</span><input type="number" name="irate" min="0" step="0.0001" inputmode="decimal"></label>
+  </div>
+  <datalist id="countryList2"></datalist>
+  <div class="calc" id="itCalc"></div>
+  <p class="err" id="errIt"></p>
+  <div class="dlg-foot" style="justify-content:space-between">
+    <span><button type="button" class="link red hide" id="btnItDel">Stunde löschen</button></span>
+    <span style="display:flex;gap:8px"><button type="button" class="btn light" data-close>Abbrechen</button><button type="submit" class="btn">Speichern</button></span>
+  </div>
+</form></dialog>
+
 <!-- Bestätigen -->
 <dialog id="dlgConfirm"><div class="dlg">
   <h2 id="confirmTitle"></h2>
@@ -494,6 +535,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     </select></label>
     <label class="f"><span>„Anstehend“ ab … Tage vorher</span><input type="number" id="setSoon" min="1" max="31"></label>
   </div>
+  <label class="f"><span>italki-Gebühr in % (wird vom Preis in deinem Profil abgezogen)</span><input type="number" id="setItFee" min="0" max="60" step="0.5"></label>
   <div class="calc" style="margin-top:4px">
     Deine Daten liegen <b>nur in diesem Browser auf diesem Gerät</b>. Lade ab und zu eine Sicherung herunter und leg sie z. B. in dein Google Drive. Damit kannst du die Daten auch auf ein anderes Gerät oder eine neue Adresse übertragen.
     <div id="lastBackup" style="margin-top:6px"></div>
@@ -519,7 +561,7 @@ var BASE_LANGS=['Deutsch','Bosnisch','Arabisch'];
 var MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 
 /* ---------- Speicher ---------- */
-function blank(){return {v:1,currency:'EUR',soonDays:7,students:[],groups:[],absences:[],demo:false,lastBackup:null};}
+function blank(){return {v:1,currency:'EUR',soonDays:7,students:[],groups:[],absences:[],italki:{fee:21,lessons:[]},fx:{},showItalki:true,demo:false,lastBackup:null};}
 function load(){
   try{var raw=localStorage.getItem(KEY); if(!raw) return blank();
     return migrate(JSON.parse(raw));
@@ -618,6 +660,23 @@ function monthItems(st,ym){return items(st,ym).filter(function(i){return i.ym===
 /* ---------- Gruppen ----------
    Gruppe: {id,name,lang,dissolved,members:[{sid,from,to}]} – Mitgliedschaft gilt von 'from' (einschließlich) bis 'to' (ausschließlich).
    Abgerechnet wird weiter pro Schüler; nur für Stundenzahl und Minuten zählt eine Gruppenstunde einmal. */
+/* ---------- italki ----------
+   S.italki={fee:21,lessons:[{id,date,name,country,lang,minutes,usd,fee,rate,rateDate,rateManual}]}
+   usd = Preis laut italki-Profil (brutto). Netto = usd × (1 − Gebühr) × Kurs (Kurs des Stundentags, EZB über frankfurter.dev, beim Eintragen gespeichert).
+   italki-Stunden gelten als bezahlt, tauchen nicht in Fälligkeiten auf. Schüler entstehen automatisch aus den Namen. */
+function itLessons(){return (S.italki&&S.italki.lessons)||[];}
+function itNetUsd(l){return Math.round((+l.usd||0)*(1-(+l.fee||0)/100)*100)/100;}
+function itEur(l){return Math.round(itNetUsd(l)*(+l.rate||0)*100)/100;}
+function itIn(ym){return itLessons().filter(function(l){return ymOf(l.date)===ym;});}
+function itOn(){return S.showItalki!==false && itLessons().length>0;}
+function itId(name){return 'it:'+name.trim().toLowerCase();}
+function itPseudo(id){
+  var ls=itLessons().filter(function(l){return itId(l.name)===id;}); if(!ls.length) return null;
+  var last=ls.slice().sort(function(a,b){return a.date<b.date?1:-1;})[0], langs=[];
+  ls.forEach(function(l){ if(langs.indexOf(l.lang)<0) langs.push(l.lang); });
+  return {id:id,name:last.name,langs:langs,status:'aktiv',country:last.country||'',italki:true,type:'italki'};
+}
+function findAny(id){return id&&id.indexOf('it:')===0?itPseudo(id):find(id);}
 function memActiveOn(m,date){return m.from<=date && (!m.to || date<m.to);}
 function memInMonth(m,ym){return m.from<=ym+'-'+pad(daysIn(ym)) && (!m.to || m.to>ym+'-01');}
 function groupAdjust(ym){
@@ -693,6 +752,13 @@ function monthStats(ym){
     if(s.rev>0) r.payers++;
     r.per.push(s);
   });
+  // italki (optional)
+  if(itOn()){ var byN={};
+    itIn(ym).forEach(function(l){ var id=itId(l.name), e=itEur(l), o=byN[id]||(byN[id]={st:itPseudo(id),rev:0,paid:0,lessons:0,minutes:0,credit:0});
+      o.rev+=e; o.paid+=e; o.lessons+=1; o.minutes+=+l.minutes||0;
+      var lo=r.langs[l.lang]||(r.langs[l.lang]={rev:0,lessons:0,minutes:0}); lo.rev+=e; lo.lessons+=1; lo.minutes+=+l.minutes||0; });
+    Object.keys(byN).forEach(function(id){var o=byN[id]; r.rev+=o.rev; r.paid+=o.paid; r.lessons+=o.lessons; r.minutes+=o.minutes; r.payers++; r.per.push(o); r.itRev=(r.itRev||0)+o.rev; r.itStud=(r.itStud||0)+1;});
+  }
   // Gruppen: gemeinsame Stunden nur einmal zählen
   var ga=groupAdjust(ym); r.groupLessons=ga.groupLessons;
   r.lessons+=ga.lessons; r.minutes+=ga.minutes;
@@ -774,7 +840,7 @@ function currentPayStatus(st){
 /* ---------- Ansichten ---------- */
 var app=document.getElementById('app');
 var viewYm=ymOf(today());
-function tab(){var h=(location.hash||'#uebersicht').slice(1);return ['uebersicht','schueler','faellig','statistik'].indexOf(h)>=0?h:'uebersicht';}
+function tab(){var h=(location.hash||'#uebersicht').slice(1);return ['uebersicht','schueler','faellig','statistik','italki'].indexOf(h)>=0?h:'uebersicht';}
 
 function banners(){
   var h='';
@@ -813,10 +879,10 @@ function renderOverview(){
   });
   prev.rows.sort(function(a,b){return b.sum-a.sum;});
   var h='<div class="head"><div><h1>Übersicht</h1><p class="sub">Umsatz und Zahlungen im gewählten Monat</p></div>'+
-    '<div class="monthnav"><button data-act="prev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(viewYm)+'</span><button data-act="next" aria-label="Nächster Monat">›</button></div></div>';
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+itToggleChip()+'<div class="monthnav"><button data-act="prev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(viewYm)+'</span><button data-act="next" aria-label="Nächster Monat">›</button></div></div></div>';
   h+='<div class="grid tiles">'+
     tile('Umsatz im Monat',money(r.rev),r.payers+' zahlende Schüler'+(r.credits?' · nach '+money(r.credits)+' Gutschriften':''),'dark')+
-    tile('Schüler',act,'aktiv'+(bald?' · '+bald+' startet bald':'')+(pau?' · '+pau+' pausiert':''))+
+    tile('Schüler',act,'aktiv'+(bald?' · '+bald+' startet bald':'')+(pau?' · '+pau+' pausiert':'')+(r.itStud?' · dazu '+r.itStud+' auf italki':''))+
     tile('Ø pro Schüler',r.payers?money(r.rev/r.payers):'–','Umsatz ÷ zahlende Schüler')+
     tile('Unterrichtsstunden',num(r.lessons),(r.minutes?mins(r.minutes)+' insgesamt':'—')+(r.groupLessons?' · davon '+num(r.groupLessons)+' in Gruppen':'')+(r.cancelled?' · '+num(r.cancelled)+' ausgefallen':''))+
     tile('Ø pro Unterrichtsstunde',r.lessons?money(r.rev/r.lessons):'–','je Termin, egal wie lang')+
@@ -854,7 +920,7 @@ function renderOverview(){
   // Pro Schüler
   var ph=r.per.length?'<table class="per"><thead><tr><th>Schüler</th><th class="num">Umsatz</th><th class="num hide-m">Stunden</th><th class="num">pro 60 Min.</th><th class="num">Zahlung</th></tr></thead><tbody>'+
     r.per.map(function(s){var paid=s.paid>=s.rev-0.001;
-      return '<tr><td><b>'+esc(s.st.name)+'</b></td><td class="num">'+money(s.rev)+'</td><td class="num hide-m">'+num(s.lessons)+'</td><td class="num">'+(s.minutes?money(s.rev/s.minutes*60):'–')+'</td><td class="num"><span class="pill '+(paid?'bezahlt':'offen')+'">'+(paid?'bezahlt':'offen')+'</span></td></tr>';}).join('')+
+      return '<tr><td><b>'+esc(s.st.name)+'</b>'+(s.st.italki?' <span class="pill itk">italki</span>':'')+'</td><td class="num">'+money(s.rev)+'</td><td class="num hide-m">'+num(s.lessons)+'</td><td class="num">'+(s.minutes?money(s.rev/s.minutes*60):'–')+'</td><td class="num"><span class="pill '+(paid?'bezahlt':'offen')+'">'+(paid?'bezahlt':'offen')+'</span></td></tr>';}).join('')+
     '</tbody></table>':'<p class="muted">Keine Zahlungen in diesem Monat.</p>';
   h+='<div class="grid two"><div class="card"><h2>Pro Sprache</h2>'+lh+
     '</div><div class="card"><h2>Pro Schüler</h2>'+ph+'</div></div>';
@@ -983,7 +1049,7 @@ function render(){
   document.querySelectorAll('nav.tabs a').forEach(function(a){a.classList.toggle('on',a.dataset.tab===t);});
   var h=banners();
   if(!S.students.length) h+=emptyState();
-  else h+= t==='schueler'?renderStudents(): t==='faellig'?renderDue(): t==='statistik'?renderStats(): renderOverview();
+  else h+= t==='schueler'?renderStudents(): t==='faellig'?renderDue(): t==='statistik'?renderStats(): t==='italki'?renderItalki(): renderOverview();
   app.innerHTML=h;
   if(t==='statistik' && S.students.length) drawStats();
 }
@@ -1007,6 +1073,7 @@ var MON_S=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.'
 function statMonths(){
   var first=null; S.students.forEach(function(s){if(s.start&&s.status!=='bald'){var y=ymOf(s.start); if(!first||y<first) first=y;}
     (s.lessons||[]).forEach(function(l){var y=ymOf(l.date); if(!first||y<first) first=y;});});
+  itLessons().forEach(function(l){var y=ymOf(l.date); if(!first||y<first) first=y;});
   var cur=ymOf(today()); if(!first||first>cur) first=cur;
   var out=[], ym=first, g=0; while(ym<=cur&&g++<600){out.push(ym); ym=ymAdd(ym,1);} return out;
 }
@@ -1022,6 +1089,7 @@ function monthAgg(ym,basis){
       if(i.amount>0) r.studs[st.id]=c;
     });
   });
+  if(itOn()) itIn(ym).forEach(function(l){ var e=itEur(l), c=l.country||'Ohne Angabe'; r.tot+=e; r.langs[l.lang]=(r.langs[l.lang]||0)+e; r.countries[c]=(r.countries[c]||0)+e; r.studs[itId(l.name)]=c; });
   settledIn(ym).forEach(function(x){ var a=x.e.amount, c=x.st.country||'Ohne Angabe';
     r.tot-=a; r.langs[x.e.lang]=(r.langs[x.e.lang]||0)-a; r.countries[c]=(r.countries[c]||0)-a; });
   return r;
@@ -1064,6 +1132,11 @@ function monthDetail(ym,basis){
     var pt=partsFor(st,ym).filter(function(x){return x.lang===e.lang;})[0], mn=(pt&&+pt.minutes)||+st.minutes||60; add(d.stud,e.sid,0,-e.lessons*mn,-e.lessons); }); });
   // Gruppen
   (S.groups||[]).forEach(function(g){ var r=groupMonth(g,ym,basis); if(r.rev||r.min) d.grp[g.id]=r; });
+  // Quelle: direkt (eigene Schüler) und italki – immer berechnet, für den Vergleich
+  d.src={direct:{rev:d.tot.rev,min:d.tot.min,les:d.tot.les},italki:{rev:0,min:0,les:0}}; d.itNames={}; d.dirStud={};
+  for(var sid in d.stud) if(d.stud[sid].rev>0||d.stud[sid].les>0) d.dirStud[sid]=1;
+  itIn(ym).forEach(function(l){ var e=itEur(l), m=+l.minutes||0; d.src.italki.rev+=e; d.src.italki.min+=m; d.src.italki.les+=1; d.itNames[itId(l.name)]=1;
+    if(itOn()){ d.tot.rev+=e; d.tot.min+=m; d.tot.les+=1; add(d.lang,l.lang,e,m,1); add(d.stud,itId(l.name),e,m,1); } });
   return d;
 }
 function groupMonth(g,ym,basis){
@@ -1096,7 +1169,9 @@ function computeStats(){
   function sum(fn){return function(months){var r={rev:0,min:0,les:0,has:false}; months.forEach(function(m){var x=fn(det[m]); if(x){r.has=true;r.rev+=x.rev;r.min+=x.min;r.les+=x.les;}}); return r;};}
   // Reihen je nach Aufteilung
   var series=[], cl=langColors();
-  if(SV.split==='gesamt') series=[{key:'tot',name:'Gesamt',color:'#1D3A9A',get:function(d){return d.tot;}}];
+  if(SV.split==='src') series=[{key:'direct',name:'Direkt (eigene Schüler)',color:'#1D3A9A',get:function(d){return d.src.direct.les||d.src.direct.rev?d.src.direct:null;}}]
+    .concat(itOn()?[{key:'italki',name:'italki',color:'#eb6834',get:function(d){return d.src.italki.les?d.src.italki:null;}}]:[]);
+  else if(SV.split==='gesamt') series=[{key:'tot',name:'Gesamt',color:'#1D3A9A',get:function(d){return d.tot;}}];
   else if(SV.split==='lang'){
     var ls={}; w.sel.forEach(function(m){for(var l in det[m].lang) if(det[m].lang[l].rev||det[m].lang[l].min) ls[l]=1;});
     series=Object.keys(ls).sort(function(a,b){var sa=(a in LANG_SLOT)?LANG_SLOT[a]:9, sb=(b in LANG_SLOT)?LANG_SLOT[b]:9; return sa-sb||a.localeCompare(b,'de');})
@@ -1107,8 +1182,8 @@ function computeStats(){
     series.push({key:'einzel',name:'Einzelunterricht',color:'#8A93B0',get:function(d){var r={rev:d.tot.rev,min:d.tot.min,les:d.tot.les}; for(var id in d.grp){r.rev-=d.grp[id].rev;r.min-=d.grp[id].min;r.les-=d.grp[id].les;} r.rev=Math.max(0,r.rev);r.min=Math.max(0,r.min);r.les=Math.max(0,r.les); return r;}});
   }else{
     var stt={}; w.sel.forEach(function(m){for(var id in det[m].stud) stt[id]=(stt[id]||0)+det[m].stud[id].rev;});
-    var ids=Object.keys(stt).filter(function(id){return find(id);}).sort(function(a,b){return stt[b]-stt[a];});
-    series=ids.map(function(id){return {key:id,name:find(id).name,st:find(id),color:'#1D3A9A',get:function(d){return d.stud[id];}};});
+    var ids=Object.keys(stt).filter(function(id){return findAny(id);}).sort(function(a,b){return stt[b]-stt[a];});
+    series=ids.map(function(id){var st=findAny(id); return {key:id,name:st.name,st:st,color:'#1D3A9A',get:function(d){return d.stud[id];}};});
   }
   series.forEach(function(se){
     se.off=!!SV.hide[SV.split+'|'+se.key];
@@ -1133,7 +1208,12 @@ function computeStats(){
   // Länder im Zeitraum
   var cRev={}, cStud={};
   w.sel.forEach(function(m){var a=agg[m]; for(var c in a.countries) cRev[c]=(cRev[c]||0)+a.countries[c]; for(var id in a.studs){(cStud[a.studs[id]]=cStud[a.studs[id]]||{})[id]=1;}});
-  statCache={periods:periods,series:series,tot:tw.rev,totW:tw,best:best,avg:activeMonths?tw.rev/activeMonths:0,cmp:cmp,cRev:cRev,cStud:cStud,first:all[0]};
+  // Gegenüberstellung direkt / italki im Zeitraum (unabhängig vom Schalter)
+  var srcC={direct:{rev:0,min:0,les:0,st:{},mo:0},italki:{rev:0,min:0,les:0,st:{},mo:0}};
+  w.sel.forEach(function(m){var x=det[m]; ['direct','italki'].forEach(function(k){srcC[k].rev+=x.src[k].rev; srcC[k].min+=x.src[k].min; srcC[k].les+=x.src[k].les; if(x.src[k].les>0) srcC[k].mo++;});
+    for(var a in x.dirStud) srcC.direct.st[a]=1; for(var b2 in x.itNames) srcC.italki.st[b2]=1;});
+  srcC.n=activeMonths;
+  statCache={srcC:srcC,periods:periods,series:series,tot:tw.rev,totW:tw,best:best,avg:activeMonths?tw.rev/activeMonths:0,cmp:cmp,cRev:cRev,cStud:cStud,first:all[0]};
   return statCache;
 }
 function seg(key,opts){return '<div class="filters" role="group">'+opts.map(function(o){return '<button data-act="sv" data-k="'+key+'" data-v="'+o[0]+'" class="'+(String(SV[key])===String(o[0])?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
@@ -1141,7 +1221,8 @@ function renderStats(){
   var d=computeStats();
   var h='<div class="head"><div><h1>Statistik</h1><p class="sub">So entwickeln sich deine Umsätze'+(d.first?' · Daten seit '+fmtYm(d.first):'')+'</p></div></div>';
   h+='<div class="sctl"><span class="slab">Zeitraum</span>'+seg('mode',[['monat','Monat für Monat'],['jahr','Jahr für Jahr']])+
-    seg('range',[[1,'1 J.'],[2,'2 J.'],[3,'3 J.'],[5,'5 J.'],[0,'Insgesamt']])+'</div>';
+    seg('range',[[1,'1 J.'],[2,'2 J.'],[3,'3 J.'],[5,'5 J.'],[0,'Insgesamt']])+
+    (itLessons().length?'<span class="sgrp"><span class="slab">italki</span><div class="filters" role="group"><button data-act="itset" data-v="1" class="'+(S.showItalki!==false?'on':'')+'">mit italki</button><button data-act="itset" data-v="0" class="'+(S.showItalki===false?'on':'')+'">ohne italki</button></div></span>':'')+'</div>';
   var rl=SV.range?(SV.mode==='jahr'?(SV.range===1?'dieses Jahr':'letzte '+SV.range+' Kalenderjahre'):(SV.range===1?'letzte 12 Monate':'letzte '+SV.range*12+' Monate')):'insgesamt';
   var c=d.cmp, cls=c.pct==null?'':c.pct>=0?'up':'down';
   h+='<div class="grid tiles" style="margin-bottom:14px">'+
@@ -1155,7 +1236,7 @@ function renderStats(){
   var stud=SV.split==='stud';
   h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="sgrp"><span class="slab">'+(stud?'Rangliste nach':'Zeigen')+'</span>'+
     seg('metric',stud?[['rev','Umsatz'],['per60','pro Stunde (60 Min.)'],['les','Stunden']]:[['rev','Umsatz'],['per60','pro 60 Min.'],['les','Stunden']])+'</span>'+
-    '<span class="sgrp"><span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']])+'</span>'+
+    '<span class="sgrp"><span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']].concat(itLessons().length?[['src','Direkt / italki']]:[]))+'</span>'+
     (SV.metric!=='les'?seg('basis',[['soll','Vereinbart'],['paid','Eingegangen']]):'')+'</div>'+
     '<div class="chart-h"><h2 style="font-size:17px">'+(SV.split==='stud'?{rev:'Schüler nach Umsatz im Zeitraum',per60:'Schüler nach Umsatz pro Stunde – immer auf 60 Minuten umgerechnet, damit unterschiedlich lange Stunden vergleichbar sind',les:'Schüler nach Unterrichtsstunden im Zeitraum'}[SV.metric]:desc)+'</h2>'+
       (SV.split==='stud'?'':'<button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button>')+'</div>';
@@ -1177,6 +1258,18 @@ function renderStats(){
   if(SV.table && SV.split!=='stud') h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
     d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+mfmt(se.vals[o.k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
   h+='</div>';
+  // Direkt vs. italki
+  if(itLessons().length){ var A=d.srcC.direct, B=d.srcC.italki, n=d.srcC.n||1, na=Object.keys(A.st).length, nb=Object.keys(B.st).length;
+    var row=function(lab,a,b){return '<tr><td>'+lab+'</td><td class="num"><b>'+a+'</b></td><td class="num"><b>'+b+'</b></td></tr>';};
+    var sh=function(x,t){return t?' <small class="muted">('+num(x/t*100,0)+' %)</small>':'';};
+    h+='<div class="card" style="margin-top:14px"><h2>Direkt vs. italki</h2><p class="sub small" style="margin:-8px 0 8px">'+rl+' · immer beide, unabhängig vom Schalter oben · italki nach Gebühr und umgerechnet</p>'+
+      '<table class="cmp"><thead><tr><th></th><th class="num">Direkt</th><th class="num" style="color:#B14A1E">italki</th></tr></thead><tbody>'+
+      row('Umsatz',money(A.rev)+sh(A.rev,A.rev+B.rev),money(B.rev)+sh(B.rev,A.rev+B.rev))+
+      row('Ø pro Monat <small>(Monate mit Unterricht)</small>',A.mo?money(A.rev/A.mo):'–',B.mo?money(B.rev/B.mo):'–')+
+      row('pro 60 Minuten',A.min?money(A.rev/A.min*60):'–',B.min?money(B.rev/B.min*60):'–')+
+      row('Unterrichtsstunden',num(A.les)+sh(A.les,A.les+B.les),num(B.les)+sh(B.les,A.les+B.les))+
+      row('Schüler mit Unterricht',na+sh(na,na+nb),nb+sh(nb,na+nb))+'</tbody></table></div>';
+  }
   // Länder
   var cs=Object.keys(d.cRev).sort(function(a,b){return d.cRev[b]-d.cRev[a];});
   var cn=Object.keys(d.cStud).map(function(c){return [c,Object.keys(d.cStud[c]).length];}).sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0],'de');});
@@ -1186,7 +1279,7 @@ function renderStats(){
     hb(cn,cn.length?cn[0][1]:0,function(v){return v+(v===1?' Schüler':' Schüler');},nStud)+'</div>'+
     '<div class="card"><h2>Umsatz nach Herkunft</h2><p class="sub small" style="margin:-8px 0 8px">'+rl+'</p>'+
     hb(cs.map(function(c){return [c,d.cRev[c]];}),cs.length?d.cRev[cs[0]]:0,money,d.tot)+'</div></div>';
-  if(cs.indexOf('Ohne Angabe')>=0) h+='<p class="small muted" style="margin-top:10px">„Ohne Angabe“: Bei diesen Schülern ist noch kein Herkunftsland eingetragen – über den Stift auf der Schülerkarte nachtragen.</p>';
+  if(cs.indexOf('Ohne Angabe')>=0) h+='<p class="small muted" style="margin-top:10px">„Ohne Angabe“: Bei diesen Schülern ist noch kein Herkunftsland eingetragen – über den Stift auf der Schülerkarte nachtragen'+(itOn()?', bei italki-Schülern beim Bearbeiten einer Stunde':'')+'.</p>';
   return h;
 }
 // Rangliste aller Schüler: sortiert nach der gewählten Kennzahl, Balken, alle Werte, kleine Verlaufslinie (Umsatz je Monat)
@@ -1203,7 +1296,7 @@ function studRanking(d){
     var sp=sparkline(r.se.pts.map(function(x){return x.has?x.rev:null;}));
     var main=key==='les'?num(v)+' Std.':v==null?'–':money(v)+(key==='p60'?' / 60 Min.':'');
     var others=[key!=='rev'?money(r.rev)+' Umsatz':null, 'Ø '+money(r.avg)+'/'+per, key!=='p60'?(r.p60==null?null:money(r.p60)+' pro 60 Min.'):null, key!=='les'?num(r.les)+' Std.':null].filter(Boolean).join(' · ');
-    return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
+    return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+(st&&st.italki?'<span class="pill itk">italki</span> ':'')+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
       '<div class="sbar"><span class="sbt"><i style="width:'+(max&&v?Math.max(1,v/max*100):0)+'%"></i></span><span class="sval">'+main+'</span><small>'+others+'</small></div>'+
       '<span class="sspark" title="Umsatz je '+per+'">'+sp+'</span></div>';}).join('')+'</div>'+
     '<p class="small muted" style="margin:8px 0 0">Alle Schüler mit Unterricht im Zeitraum. Die kleine Linie rechts zeigt den Umsatz je '+per+'.</p>';
@@ -1503,6 +1596,117 @@ document.getElementById('absList').addEventListener('click',function(e){
   });
 });
 
+/* ---------- italki: Reiter, Eintragen, Wechselkurs ---------- */
+var itYm=ymOf(today()), dIt=document.getElementById('dlgIt'), fIt=document.getElementById('formIt'), itEdit=null, itRateTok=0;
+var CUR_SIGN={EUR:'€',BAM:'KM',CHF:'CHF',USD:'$',GBP:'£'};
+function usd(n){return (Math.round((+n||0)*100)/100).toLocaleString('de-DE',{minimumFractionDigits:(n%1?2:0),maximumFractionDigits:2})+' $';}
+// Tageskurs USD -> eigene Währung (EZB-Kurse über frankfurter.dev, ohne Konto; keine persönlichen Daten werden übertragen)
+function getRate(date){
+  var cur=S.currency==='BAM'?'EUR':S.currency, key=date+'|'+S.currency;
+  S.fx=S.fx||{};
+  if(S.fx[key]) return Promise.resolve(S.fx[key]);
+  if(S.currency==='USD') return Promise.resolve({r:1,d:date,src:'gleiche Währung'});
+  var q=date>=today()?'latest':date;
+  return fetch('https://api.frankfurter.dev/v1/'+q+'?base=USD&symbols='+cur).then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(j){
+    var v=j&&j.rates&&+j.rates[cur]; if(!(v>0)) throw 0;
+    if(S.currency==='BAM') v=v*1.95583;
+    var o={r:Math.round(v*10000)/10000,d:j.date||date,src:'EZB'}; if(q!=='latest') {S.fx[key]=o; save();} return o;
+  });
+}
+function lastRate(){var ks=Object.keys(S.fx||{}).filter(function(k){return k.split('|')[1]===S.currency;}).sort(); return ks.length?S.fx[ks[ks.length-1]]:null;}
+function itCalc(){
+  var E=fIt.elements, u=+E.iusd.value||0, fee=itEdit?(+(itLessons().filter(function(l){return l.id===itEdit;})[0]||{}).fee):S.italki.fee, r=+E.irate.value||0;
+  if(isNaN(fee)) fee=S.italki.fee;
+  var net=Math.round(u*(1-fee/100)*100)/100, e=Math.round(net*r*100)/100, m=+E.imin.value||0;
+  document.getElementById('itCalc').innerHTML=u?(usd(u)+' laut Profil − '+num(fee)+' % italki-Gebühr = <b>'+usd(net)+'</b>'+(r?' → bei dir <b>'+money(e)+'</b>'+(m?' · '+money(e/m*60)+' pro 60 Min.':''):'')):'Gib den Preis so ein, wie er in deinem italki-Profil steht. Die Gebühr ziehe ich ab.';
+}
+function loadRate(){
+  var E=fIt.elements, d=E.idate.value, lab=document.getElementById('itRateLab'), tok=++itRateTok, sign=CUR_SIGN[S.currency]||S.currency;
+  if(!d||fIt.dataset.manual==='1') return;
+  lab.textContent='Kurs wird geladen …';
+  getRate(d).then(function(o){ if(tok!==itRateTok) return; E.irate.value=o.r; lab.textContent='Kurs am '+fmtDate(o.d)+' ('+o.src+'): 1 $ = '+String(o.r).replace('.',',')+' '+sign; itCalc(); })
+    .catch(function(){ if(tok!==itRateTok) return; var lr=lastRate(); if(lr&&!E.irate.value) E.irate.value=lr.r;
+      lab.textContent='Kurs nicht abrufbar – bitte prüfen (1 $ = … '+sign+')'; itCalc(); });
+}
+function itNamesList(){var m={}; itLessons().forEach(function(l){m[l.name]=1;}); return Object.keys(m).sort(function(a,b){return a.localeCompare(b,'de');});}
+function openIt(id){
+  var l=id?itLessons().filter(function(x){return x.id===id;})[0]:null, E=fIt.elements, last=itLessons().slice().sort(function(a,b){return a.date<b.date?1:-1;})[0];
+  itEdit=l?l.id:null; fIt.dataset.manual=l&&l.rate?'1':'0';
+  document.getElementById('itTitle').textContent=l?'italki-Stunde bearbeiten':'italki-Stunde eintragen';
+  document.getElementById('errIt').textContent=''; document.getElementById('btnItDel').classList.toggle('hide',!l);
+  document.getElementById('itNames').innerHTML=itNamesList().map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+  document.getElementById('countryList2').innerHTML=countryOptions().map(function(c){return '<option value="'+esc(c)+'">';}).join('');
+  var langs=allLangs(); E.ilang.innerHTML=langs.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
+  E.idate.value=l?l.date:today(); E.iname.value=l?l.name:''; E.icountry.value=l?(l.country||''):'';
+  E.ilang.value=l?l.lang:(last?last.lang:langs[0]); E.imin.value=l?l.minutes:(last?last.minutes:60); E.iusd.value=l?l.usd:'';
+  E.irate.value=l?l.rate:''; syncDates(fIt);
+  var sign=CUR_SIGN[S.currency]||S.currency;
+  document.getElementById('itRateLab').textContent=l?'Kurs (gespeichert): 1 $ = … '+sign:'Kurs: 1 $ = … '+sign;
+  itCalc(); openDlg(dIt); if(!l){ loadRate(); setTimeout(function(){E.iname.focus();},50); }
+}
+fIt.addEventListener('input',function(e){
+  var E=fIt.elements;
+  if(e.target.name==='irate') fIt.dataset.manual='1';
+  if(e.target.dataset&&e.target.dataset.for==='idate'){ fIt.dataset.manual='0'; loadRate(); }
+  if(e.target.name==='iname' && !itEdit){ // bekannten Namen: Land, Sprache, Dauer, Preis von der letzten Stunde übernehmen
+    var n=E.iname.value.trim().toLowerCase(), ls=itLessons().filter(function(l){return l.name.trim().toLowerCase()===n;}).sort(function(a,b){return a.date<b.date?1:-1;});
+    if(ls.length){ var p=ls[0]; E.icountry.value=p.country||''; E.ilang.value=p.lang; E.imin.value=p.minutes; E.iusd.value=p.usd; }
+  }
+  itCalc();
+});
+fIt.addEventListener('submit',function(e){
+  e.preventDefault(); var E=fIt.elements, err=document.getElementById('errIt');
+  if(!E.idate.value){err.textContent='Bitte das Datum als TT.MM.JJJJ eintragen.';return;}
+  if(!E.iname.value.trim()){err.textContent='Bitte den Namen des Schülers eintragen.';return;}
+  if(!(+E.imin.value>0)){err.textContent='Bitte die Dauer eintragen.';return;}
+  if(!(+E.iusd.value>0)){err.textContent='Bitte den Preis in $ eintragen.';return;}
+  if(!(+E.irate.value>0)){err.textContent='Bitte den Kurs eintragen (1 $ = … '+(CUR_SIGN[S.currency]||S.currency)+').';return;}
+  var name=E.iname.value.trim(), known=itNamesList().filter(function(n){return n.toLowerCase()===name.toLowerCase();})[0]; if(known) name=known;
+  var c=E.icountry.value.trim();
+  var data={date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
+  if(itEdit){ var l=itLessons().filter(function(x){return x.id===itEdit;})[0]; for(var k in data) l[k]=data[k]; }
+  else { data.id=uid(); data.fee=S.italki.fee; S.italki.lessons.push(data); }
+  itYm=ymOf(data.date); save(); closeDlg(dIt); render();
+  toast((itEdit?'Gespeichert':'italki-Stunde eingetragen')+' · '+money(itEur(itEdit?itLessons().filter(function(x){return x.id===itEdit;})[0]:data)));
+});
+document.getElementById('btnItDel').addEventListener('click',function(){
+  var l=itLessons().filter(function(x){return x.id===itEdit;})[0]; if(!l) return;
+  ask('italki-Stunde löschen?','Stunde vom '+fmtDate(l.date)+' mit '+l.name+' ('+money(itEur(l))+') wird entfernt.','Löschen',function(){
+    var idx=S.italki.lessons.indexOf(l); S.italki.lessons.splice(idx,1); save(); closeDlg(dIt); render();
+    toast('Stunde gelöscht',function(){S.italki.lessons.splice(idx,0,l);save();render();});
+  });
+});
+function itToggleChip(){
+  if(!itLessons().length) return '';
+  var on=S.showItalki!==false;
+  return '<button class="btn small '+(on?'light':'light')+'" data-act="ittoggle" title="italki-Umsätze in Übersicht und Statistik ein- oder ausblenden" style="'+(on?'border-color:#F2B59B':'opacity:.75')+'">'+(on?'✓ mit italki':'ohne italki')+'</button>';
+}
+function renderItalki(){
+  var ls=itIn(itYm).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
+  var h='<div class="head"><div><h1>italki</h1><p class="sub">Preise wie in deinem Profil in $, abzüglich '+num(S.italki.fee)+' % Gebühr, umgerechnet mit dem Kurs des Unterrichtstags.</p></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+itToggleChip()+'<button class="btn" data-act="itadd">+ italki-Stunde</button></div></div>';
+  if(!itLessons().length) return h+'<div class="card empty"><h2>Noch keine italki-Stunden</h2><p>Trag eine Stunde mit Datum, Name, Dauer und dem Preis aus deinem Profil ein. Der Schüler erscheint dann automatisch, ohne dass du ihn extra anlegen musst. In Übersicht und Statistik kannst du italki jederzeit ein- oder ausblenden.</p><button class="btn" data-act="itadd">+ italki-Stunde</button></div>';
+  var rev=0,gross=0,net=0,min=0,names={};
+  ls.forEach(function(l){rev+=itEur(l); gross+=+l.usd; net+=itNetUsd(l); min+=+l.minutes; names[itId(l.name)]=1;});
+  h+='<div class="head" style="margin-bottom:14px"><div></div><div class="monthnav"><button data-act="itprev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(itYm)+'</span><button data-act="itnext" aria-label="Nächster Monat">›</button></div></div>';
+  h+='<div class="grid tiles" style="margin-bottom:14px">'+
+    tile('Bei dir angekommen',money(rev),usd(gross)+' laut Profil − '+usd(gross-net)+' Gebühr','dark')+
+    tile('Stunden',num(ls.length),min?mins(min)+' insgesamt':'—')+
+    tile('Pro 60 Minuten',min?money(rev/min*60):'–','nach Gebühr, umgerechnet')+
+    tile('Schüler',Object.keys(names).length,'in diesem Monat')+'</div>';
+  h+='<div class="card"><h2>Stunden im '+MONTHS[parts(itYm)[1]-1]+'</h2>'+(ls.length?'<div class="itlist">'+ls.map(function(l){
+      return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
+        '<div class="ita"><b>'+money(itEur(l))+'</b><small>('+usd(l.usd)+' − '+num(l.fee)+' % · Kurs '+String(l.rate).replace('.',',')+')</small></div>'+
+        '<button class="ib" data-act="itedit" data-id="'+l.id+'" title="Bearbeiten" aria-label="Bearbeiten">'+IC_EDIT+'</button></div>';}).join('')+'</div>'
+    :'<p class="muted">In diesem Monat keine italki-Stunden.</p>')+'</div>';
+  // alle Namen (automatisch)
+  var all={}; itLessons().forEach(function(l){var id=itId(l.name), o=all[id]||(all[id]={name:l.name,n:0,rev:0}); o.n++; o.rev+=itEur(l);});
+  var arr=Object.keys(all).map(function(k){return all[k];}).sort(function(a,b){return b.rev-a.rev;});
+  h+='<div class="card" style="margin-top:14px"><h2>Deine italki-Schüler</h2><p class="sub small" style="margin:-8px 0 10px">Entstehen automatisch aus den Namen, die du einträgst.</p><div class="itnames">'+
+    arr.map(function(o){return '<span><b>'+esc(o.name)+'</b> <small>'+o.n+(o.n===1?' Stunde':' Stunden')+' · '+money(o.rev)+'</small></span>';}).join('')+'</div></div>';
+  return h;
+}
+
 /* ---------- Toast ---------- */
 var toastEl=document.getElementById('toast'),toastT,undoFn=null;
 function toast(msg,undo){
@@ -1784,11 +1988,12 @@ document.getElementById('confirmOk').addEventListener('click',function(){closeDl
 // Einstellungen
 var dSet=document.getElementById('dlgSettings');
 function openSettings(){
-  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays;
+  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays; document.getElementById('setItFee').value=S.italki.fee;
   document.getElementById('lastBackup').textContent=S.lastBackup?'Letzte Sicherung: '+fmtDate(S.lastBackup.slice(0,10)):'Noch keine Sicherung heruntergeladen.';
   openDlg(dSet);
 }
 document.getElementById('btnSettings').addEventListener('click',openSettings);
+document.getElementById('setItFee').addEventListener('change',function(e){var v=Math.max(0,Math.min(60,+e.target.value||0)); e.target.value=v; S.italki.fee=v; save(); render();});
 document.getElementById('setCur').addEventListener('change',function(e){S.currency=e.target.value;save();render();});
 document.getElementById('setSoon').addEventListener('change',function(e){var v=Math.max(1,Math.min(31,+e.target.value||7));e.target.value=v;S.soonDays=v;save();render();});
 function exportData(){
@@ -1845,7 +2050,7 @@ function demo(){
   var mira=s[3];
   [-30,-23,-16,-9,-2].forEach(function(o,k){mira.lessons.push({id:uid(),date:d(o),minutes:60,price:35,lang:'Deutsch',paid:k<4?d(o):null});});
   var jo=s[1], el=s[5];
-  S={v:1,currency:'EUR',soonDays:7,students:s,demo:true,lastBackup:null,groups:[{id:uid(),name:'Bosnisch Montag',lang:'Bosnisch',dissolved:null,members:[{sid:jo.id,from:jo.start,to:null},{sid:el.id,from:jo.start,to:d(-25)}]}]}; save(); render();
+  S=migrate({v:1,currency:'EUR',soonDays:7,students:s,demo:true,lastBackup:null,groups:[{id:uid(),name:'Bosnisch Montag',lang:'Bosnisch',dissolved:null,members:[{sid:jo.id,from:jo.start,to:null},{sid:el.id,from:jo.start,to:d(-25)}]}]}); save(); render();
 }
 
 /* ---------- Klicks ---------- */
@@ -1869,6 +2074,12 @@ app.addEventListener('click',function(e){
   else if(a==='unpay'){var rr=dueState(st); if(rr.lastPaid){var li=rr.lastPaid; unpayItem(st,li); save(); render(); toast('Zahlung zurückgenommen');}}
   else if(a==='sv'){var k=b.dataset.k, v=b.dataset.v; SV[k]=k==='range'?+v:v; render();}
   else if(a==='svs'){toggleSeries(b.dataset.key); render();}
+  else if(a==='itadd') openIt(null);
+  else if(a==='itedit') openIt(b.dataset.id);
+  else if(a==='itprev'){itYm=ymAdd(itYm,-1); render();}
+  else if(a==='itnext'){itYm=ymAdd(itYm,1); render();}
+  else if(a==='ittoggle'){S.showItalki=S.showItalki===false; save(); render(); toast(S.showItalki?'italki wird mitgezählt':'italki ausgeblendet');}
+  else if(a==='itset'){S.showItalki=b.dataset.v==='1'; save(); render();}
   else if(a==='svtable'){SV.table=!SV.table; render();}
     else if(a==='filter'){stFilter=b.dataset.f; render();}
   else if(a==='groups') openGroups();
