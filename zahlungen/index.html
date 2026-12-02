@@ -644,6 +644,16 @@ function absenceLessons(ym){
     var l=out.langs[o.lang]||(out.langs[o.lang]={lessons:0,minutes:0}); l.lessons+=o.lessons; l.minutes+=o.minutes;});
   return out;
 }
+// Geld, das in einem Monat tatsächlich eingegangen ist (nach Zahlungsdatum), abzüglich dort abgehakter Gutschriften
+function receivedIn(ym){
+  var g=0;
+  S.students.forEach(function(st){
+    Object.keys(st.paid||{}).forEach(function(k){var p=st.paid[k]; if(p&&p.date&&ymOf(p.date)===ym) g+=+p.amount||0;});
+    (st.lessons||[]).forEach(function(l){ if(l.paid&&!l.waived&&ymOf(l.paid)===ym) g+=+l.price||0; });
+  });
+  var c=settledIn(ym).reduce(function(a,x){return a+x.e.amount;},0);
+  return {gross:g,credit:c,net:g-c};
+}
 function currentGroups(st){var t=today(); return (S.groups||[]).filter(function(g){return g.members.some(function(m){return m.sid===st.id&&memActiveOn(m,t);});});}
 function monthStats(ym){
   var r={rev:0,paid:0,open:0,lessons:0,minutes:0,payers:0,langs:{},per:[]};
@@ -901,12 +911,12 @@ function renderDue(){
   var soon=rows.filter(function(r){return r.cat==='soon';}).sort(function(a,b){return a.days-b.days;});
   var done=rows.filter(function(r){return r.cat==='done';}).sort(function(a,b){return a.st.name.localeCompare(b.st.name,'de');});
   var sumOver=over.reduce(function(a,r){return a+r.over.reduce(function(x,i){return x+i.amount;},0);},0);
-  var sumSoon=soon.reduce(function(a,r){return a+r.sum;},0);
+  var sumSoon=soon.reduce(function(a,r){return a+r.sum;},0), rc=receivedIn(ymOf(today()));
   var h='<div class="head"><div><h1>Fälligkeiten</h1><p class="sub">Stand heute, '+fmtDate(today())+'</p></div><div style="display:flex;gap:8px;flex-wrap:wrap">'+((S.absences||[]).length?'<button class="btn light" data-act="abslist">Ausfälle</button>':'')+'<button class="btn light" data-act="abs">Ausfall eintragen</button></div></div>';
   h+='<div class="grid counts">'+
     '<div class="card count ueber"><span class="n">'+over.length+'</span><div><b>überfällig</b><div class="small muted">'+money(sumOver)+'</div></div></div>'+
     '<div class="card count soon"><span class="n">'+soon.length+'</span><div><b>anstehend</b><div class="small muted">'+money(sumSoon)+' in '+S.soonDays+' Tagen</div></div></div>'+
-    '<div class="card count done"><span class="n">'+done.length+'</span><div><b>erledigt</b><div class="small muted">nichts offen</div></div></div></div>';
+    '<div class="card count done"><span class="n">'+done.length+'</span><div><b>erledigt</b><div class="small muted">'+money(rc.net)+' eingegangen im '+MONTHS[parts(today())[1]-1]+(rc.credit?' (nach '+money(rc.credit)+' Gutschriften)':'')+'</div></div></div></div>';
   var oc=S.students.map(function(st){return {st:st,list:openCredits(st),sum:openCreditSum(st)};}).filter(function(x){return x.sum>0.004;});
   if(oc.length) h+='<div class="credbox"><div class="cbh"><b>Offene Gutschriften</b><span>'+money(oc.reduce(function(a,x){return a+x.sum;},0))+'</span></div>'+
     '<p class="small muted" style="margin:2px 0 8px">Getrennt von den Zahlungen. Hak eine Gutschrift ab, wenn der Schüler weniger gezahlt hat oder du ihm das Geld zurückgeschickt hast.</p>'+
