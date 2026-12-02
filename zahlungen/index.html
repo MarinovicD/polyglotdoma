@@ -1192,8 +1192,15 @@ function computeStats(){
     var ids=Object.keys(stt).filter(function(id){return findAny(id);}).sort(function(a,b){return stt[b]-stt[a];});
     series=ids.map(function(id){var st=findAny(id); return {key:id,name:st.name,st:st,color:'#1D3A9A',get:function(d){return d.stud[id];}};});
   }
+  // Laufender Monat/laufendes Jahr: bisher eingegangen (Stand) und erwartet (vereinbart, inkl. noch fälliger Zahlungen)
+  var detP={}, detS={};
+  periods.forEach(function(p){ if(p.running) p.months.forEach(function(m){ detP[m]=SV.basis==='paid'?det[m]:monthDetail(m,'paid'); detS[m]=SV.basis==='soll'?det[m]:monthDetail(m,'soll'); }); });
+  function sumD(dm,fn,months){var r={rev:0,has:false}; months.forEach(function(m){var x=fn(dm[m]); if(x){r.has=true;r.rev+=x.rev;}}); return r;}
   series.forEach(function(se){
     se.off=!!SV.hide[SV.split+'|'+se.key];
+    se.runv=periods.map(function(p){ if(!p.running||SV.metric!=='rev') return null;
+      var a=sumD(detP,se.get,p.months), b=sumD(detS,se.get,p.months); if(!a.has&&!b.has) return null;
+      return Math.abs(b.rev-a.rev)<0.005?null:{stand:a.rev,exp:b.rev}; });
     var g=sum(se.get);
     se.pts=periods.map(function(p){return g(p.months);});
     se.total=g(w.sel);
@@ -1259,11 +1266,14 @@ function renderStats(){
   }
   if(SV.split!=='stud'){
     h+='<div class="chartbox" id="chartbox"><div class="ctip" id="ctip"></div></div>';
-    h+='<p class="small muted" style="margin:6px 0 0">Hohler Punkt: '+(SV.mode==='jahr'?'das laufende Jahr':'der laufende Monat')+' – noch nicht abgeschlossen.</p>';
+    var runLab=SV.mode==='jahr'?'das laufende Jahr':'der laufende Monat';
+    h+='<p class="small muted" style="margin:6px 0 0">'+(SV.metric==='rev'&&d.series.some(function(se){return se.runv.some(function(r){return r;});})
+      ?'Laufender '+(SV.mode==='jahr'?'Jahr':'Monat')+': <b>durchgezogen</b> bis zum Stand jetzt (bisher eingegangen), <b>gestrichelt</b> bis zum erwarteten Wert (mit den Zahlungen, die noch offen oder fällig sind).'
+      :'Hohler Punkt: '+runLab+' – noch nicht abgeschlossen.')+'</p>';
   }
   var vis=d.series.filter(function(se){return !se.off;});
   if(SV.table && SV.split!=='stud') h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
-    d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+mfmt(se.vals[o.k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+    d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+(se.runv[o.k]?money(se.runv[o.k].stand)+' <span class="muted">· erwartet '+money(se.runv[o.k].exp)+'</span>':mfmt(se.vals[o.k]))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
   h+='</div>';
   // Direkt vs. italki
   if(itLessons().length){ var A=d.srcC.direct, B=d.srcC.italki, n=d.srcC.n||1, na=Object.keys(A.st).length, nb=Object.keys(B.st).length;
@@ -1324,7 +1334,7 @@ function drawStats(){
   var d=statCache, box=document.getElementById('chartbox'); if(!d||!box) return;
   var W=Math.max(300,box.clientWidth), H=W<560?250:310, L=W<560?54:66, R=14, T=14, B=34;
   var P=d.periods, n=P.length, vis=d.series.filter(function(se){return !se.off;});
-  var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);});});
+  var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);}); se.runv.forEach(function(r){if(r){vals.push(r.stand);vals.push(r.exp);}});});
   var max=Math.max.apply(null,vals.concat([0])), min=Math.min.apply(null,vals.concat([0]));
   var step=max>0?niceStep((max-Math.min(0,min))/4):1, top=Math.max(step,Math.ceil(max/step)*step), bot=min<0?Math.floor(min/step)*step:0;
   var pw=W-L-R, ph=H-T-B, band=pw/Math.max(1,n);
@@ -1335,10 +1345,16 @@ function drawStats(){
        '<text class="ax" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(mfmtAx(t))+'</text>';}
   s+='<line id="hov" x1="0" x2="0" y1="'+T+'" y2="'+(T+ph)+'" stroke="#9FB3E3" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
   vis.forEach(function(se){
-    var path='', pen=false;
-    se.vals.forEach(function(v,i){ if(v==null){pen=false;return;} path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); pen=true; });
+    var path='', pen=false, dash='';
+    var pv=se.vals.map(function(v,i){return se.runv[i]?se.runv[i].stand:v;});
+    pv.forEach(function(v,i){ if(v==null){pen=false;return;}
+      var r=se.runv[i]; if(r&&i>0&&pv[i-1]!=null) dash+='M'+x(i-1).toFixed(1)+' '+y(pv[i-1]).toFixed(1)+'L'+x(i).toFixed(1)+' '+y(r.exp).toFixed(1);
+      path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); pen=true; });
+    if(dash) s+='<path d="'+dash+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>';
     if(path) s+='<path d="'+path+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-    se.vals.forEach(function(v,i){ if(v==null) return; var run=P[i].running;
+    pv.forEach(function(v,i){ if(v==null) return; var run=P[i].running, r=se.runv[i];
+      if(r){ s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(r.exp).toFixed(1)+'" r="4.5" fill="#fff" stroke="'+se.color+'" stroke-width="2"/>'+
+        '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="4" fill="'+se.color+'" stroke="#fff" stroke-width="2"/>'; return; }
       s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="'+(run?4.5:4)+'" fill="'+(run?'#fff':se.color)+'" stroke="'+(run?se.color:'#fff')+'" stroke-width="2"/>'; });
   });
   var maxLab=Math.max(1,Math.floor(pw/(SV.mode==='jahr'?60:46))), every=Math.ceil(n/maxLab);
@@ -1360,7 +1376,11 @@ function drawStats(){
       var r=document.createElement('div'); r.className='tr';
       var k=document.createElement('i'); k.style.background=se.color; r.appendChild(k);
       var nm=document.createElement('span'); nm.textContent=se.name; r.appendChild(nm);
-      var v=document.createElement('b'); v.textContent=mfmt(se.vals[i]); r.appendChild(v); tip.appendChild(r);});
+      var rv=se.runv[i], v=document.createElement('b'); v.textContent=rv?money(rv.stand):mfmt(se.vals[i]); r.appendChild(v); tip.appendChild(r);
+      if(rv){ var r2=document.createElement('div'); r2.className='tr'; r2.style.fontSize='12px';
+        var k2=document.createElement('i'); k2.style.background='transparent'; r2.appendChild(k2);
+        var n2=document.createElement('span'); n2.textContent='erwartet (mit Offenem)'; r2.appendChild(n2);
+        var v2=document.createElement('b'); v2.textContent=money(rv.exp); r2.appendChild(v2); tip.appendChild(r2); }});
     tip.classList.add('on');
     var sc=box.clientWidth/W, cx=x(i)*sc, tw=tip.offsetWidth;
     var left=cx+14; if(left+tw>box.clientWidth) left=cx-14-tw; if(left<0) left=4;
