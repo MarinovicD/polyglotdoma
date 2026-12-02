@@ -216,6 +216,13 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 /* Statistik */
 .sctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .sctl .filters{flex:none}
+.sctl .slab{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lg2{gap:6px;margin:2px 0 6px}
+.lchip2{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px 5px 8px;font-size:14px;cursor:pointer;color:var(--ink)}
+.lchip2 i{width:12px;height:12px;border-radius:50%;border:2px solid;flex:none}
+.lchip2 b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.lchip2.off{color:var(--muted);background:var(--porc)}
+.lchip2:hover{border-color:var(--aqua)}
 .chartcard{padding:18px 18px 12px}
 .chart-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .chart-h h2{margin:0}
@@ -984,7 +991,7 @@ function langColors(){
   extra.sort(function(a,b){return a.localeCompare(b,'de');}).forEach(function(l,k){map[l]=k+3<PAL.length-1?PAL[k+3]:'#8A93B0';});
   return map;
 }
-var SV={mode:'monat',range:1,split:'zus',basis:'soll',table:false};
+var SV={mode:'monat',range:1,split:'gesamt',metric:'rev',basis:'soll',table:false,hide:{},sel:null,cmap:{}};
 var MON_S=['Jan.','Feb.','März','Apr.','Mai','Juni','Juli','Aug.','Sep.','Okt.','Nov.','Dez.'];
 function statMonths(){
   var first=null; S.students.forEach(function(s){if(s.start&&s.status!=='bald'){var y=ymOf(s.start); if(!first||y<first) first=y;}
@@ -1022,52 +1029,134 @@ function windowMonths(all){
 }
 function moneyC(n){try{return new Intl.NumberFormat('de-DE',{style:'currency',currency:S.currency,notation:'compact',maximumFractionDigits:1}).format(n).replace('BAM','KM');}catch(e){return money(n);}}
 var statCache=null;
+// Umsatz, Minuten und Stunden eines Monats – gesamt, je Sprache, je Schüler, je Gruppe
+function monthDetail(ym,basis){
+  var d={tot:{rev:0,min:0,les:0},lang:{},stud:{},grp:{}};
+  function add(o,k,rev,min,les){var x=o[k]||(o[k]={rev:0,min:0,les:0}); x.rev+=rev; x.min+=min; x.les+=les;}
+  S.students.forEach(function(st){
+    monthItems(st,ym).forEach(function(i){
+      var inc=!(basis==='paid'&&!i.paid);
+      i.split.forEach(function(x){ var rv=inc?x.rev:0;
+        d.tot.rev+=rv; d.tot.min+=x.minutes; d.tot.les+=x.lessons;
+        add(d.lang,x.lang,rv,x.minutes,x.lessons); add(d.stud,st.id,rv,x.minutes,x.lessons); });
+    });
+  });
+  // abgehakte Gutschriften mindern den Umsatz im Monat des Abhakens
+  settledIn(ym).forEach(function(x){ var a=x.e.amount; d.tot.rev-=a; add(d.lang,x.e.lang,-a,0,0); add(d.stud,x.st.id,-a,0,0); });
+  // Gruppenstunden nur einmal zählen
+  var ga=groupAdjust(ym); d.tot.min+=ga.minutes; d.tot.les+=ga.lessons;
+  for(var L in ga.langs) add(d.lang,L,0,ga.langs[L].minutes,ga.langs[L].lessons);
+  // ausgefallene Stunden
+  var ab=absenceLessons(ym); d.tot.min-=ab.minutes; d.tot.les-=ab.lessons;
+  for(var L2 in ab.langs) add(d.lang,L2,0,-ab.langs[L2].minutes,-ab.langs[L2].lessons);
+  (S.absences||[]).forEach(function(a){ if(ymOf(a.from)!==ym) return; a.entries.forEach(function(e){ var st=find(e.sid); if(!st) return;
+    var pt=partsFor(st,ym).filter(function(x){return x.lang===e.lang;})[0], mn=(pt&&+pt.minutes)||+st.minutes||60; add(d.stud,e.sid,0,-e.lessons*mn,-e.lessons); }); });
+  // Gruppen
+  (S.groups||[]).forEach(function(g){ var r=groupMonth(g,ym,basis); if(r.rev||r.min) d.grp[g.id]=r; });
+  return d;
+}
+function groupMonth(g,ym,basis){
+  var L=g.lang, rev=0, maxL=0, maxM=0, dates={};
+  g.members.forEach(function(m){
+    if(!memInMonth(m,ym)) return; var st=find(m.sid); if(!st) return;
+    monthItems(st,ym).forEach(function(i){
+      var inc=!(basis==='paid'&&!i.paid);
+      if(i.kind==='monat') i.split.forEach(function(x){ if(x.lang===L){ rev+=inc?x.rev:0; maxL=Math.max(maxL,x.lessons); maxM=Math.max(maxM,x.minutes);} });
+      else if(i.split[0].lang===L && memActiveOn(m,i.due)){ rev+=inc?i.amount:0; dates[i.due]=Math.max(dates[i.due]||0,i.minutes); }
+    });
+  });
+  var dl=Object.keys(dates), dMin=dl.reduce(function(a,k){return a+dates[k];},0);
+  return {rev:rev,min:Math.max(maxM,dMin),les:Math.max(maxL,dl.length)};
+}
+var METRIC={rev:'Umsatz',per60:'pro 60 Min.',les:'Stunden'};
+function mval(o){ if(!o||o.has===false) return null;
+  if(SV.metric==='rev') return o.rev; if(SV.metric==='les') return o.les; return o.min>0?o.rev/o.min*60:null; }
+function mfmt(v){ if(v==null) return '–'; return SV.metric==='les'?num(v)+' Std.':money(v); }
+function mfmtAx(v){ return SV.metric==='les'?num(v,0):moneyC(v); }
 function computeStats(){
-  var all=statMonths(), w=windowMonths(all), agg={};
-  all.forEach(function(m){agg[m]=monthAgg(m,SV.basis);});
-  var colors=langColors();
+  var all=statMonths(), w=windowMonths(all), det={}, agg={};
+  all.forEach(function(m){det[m]=monthDetail(m,SV.basis); agg[m]=monthAgg(m,SV.basis);});
   // Perioden
   var periods=[];
-  if(SV.mode==='monat') w.sel.forEach(function(m){periods.push({key:m,label:MON_S[parts(m)[1]-1]+' '+parts(m)[0],months:[m]});});
+  if(SV.mode==='monat') w.sel.forEach(function(m){var cur=m===ymOf(today()); periods.push({key:m,label:MON_S[parts(m)[1]-1]+' '+parts(m)[0]+(cur?' (läuft noch)':''),months:[m],running:cur});});
   else{var ys={}; w.sel.forEach(function(m){var y=m.slice(0,4); (ys[y]=ys[y]||[]).push(m);});
-    Object.keys(ys).sort().forEach(function(y){var cur=y===String(parts(today())[0]); periods.push({key:y,label:y+(cur?' (bis heute)':''),months:ys[y]});});}
-  var langTot={}, totSel=0;
-  periods.forEach(function(p){p.tot=0;p.langs={};p.months.forEach(function(m){var a=agg[m]; p.tot+=a.tot; for(var l in a.langs){p.langs[l]=(p.langs[l]||0)+a.langs[l];}});
-    totSel+=p.tot; for(var l in p.langs) langTot[l]=(langTot[l]||0)+p.langs[l];});
-  var langs=Object.keys(langTot).filter(function(l){return langTot[l]>0.004;}).sort(function(a,b){
-    var sa=(a in LANG_SLOT)?LANG_SLOT[a]:9, sb=(b in LANG_SLOT)?LANG_SLOT[b]:9; return sa-sb||a.localeCompare(b,'de');});
-  var prevTot=null; if(w.prev&&w.prev.length&&SV.range){prevTot=0; w.prev.forEach(function(m){prevTot+=agg[m].tot;});}
+    Object.keys(ys).sort().forEach(function(y){var cur=y===String(parts(today())[0]); periods.push({key:y,label:y+(cur?' (bis heute)':''),months:ys[y],running:cur});});}
+  // has=false: in diesem Zeitraum gab es die Reihe noch nicht (z. B. vor dem Einstieg) -> Lücke statt 0
+  function sum(fn){return function(months){var r={rev:0,min:0,les:0,has:false}; months.forEach(function(m){var x=fn(det[m]); if(x){r.has=true;r.rev+=x.rev;r.min+=x.min;r.les+=x.les;}}); return r;};}
+  // Reihen je nach Aufteilung
+  var series=[], cl=langColors();
+  if(SV.split==='gesamt') series=[{key:'tot',name:'Gesamt',color:'#1D3A9A',get:function(d){return d.tot;}}];
+  else if(SV.split==='lang'){
+    var ls={}; w.sel.forEach(function(m){for(var l in det[m].lang) if(det[m].lang[l].rev||det[m].lang[l].min) ls[l]=1;});
+    series=Object.keys(ls).sort(function(a,b){var sa=(a in LANG_SLOT)?LANG_SLOT[a]:9, sb=(b in LANG_SLOT)?LANG_SLOT[b]:9; return sa-sb||a.localeCompare(b,'de');})
+      .map(function(l){return {key:l,name:l,color:cl[l],get:function(d){return d.lang[l];}};});
+  }else if(SV.split==='grp'){
+    var gs=(S.groups||[]).filter(function(g){return w.sel.some(function(m){return det[m].grp[g.id];});});
+    series=gs.map(function(g,k){return {key:g.id,name:'Gruppe '+g.name,color:PAL[k%PAL.length],get:function(d){return d.grp[g.id];}};});
+    series.push({key:'einzel',name:'Einzelunterricht',color:'#8A93B0',get:function(d){var r={rev:d.tot.rev,min:d.tot.min,les:d.tot.les}; for(var id in d.grp){r.rev-=d.grp[id].rev;r.min-=d.grp[id].min;r.les-=d.grp[id].les;} r.rev=Math.max(0,r.rev);r.min=Math.max(0,r.min);r.les=Math.max(0,r.les); return r;}});
+  }else{
+    var stt={}; w.sel.forEach(function(m){for(var id in det[m].stud) stt[id]=(stt[id]||0)+det[m].stud[id].rev;});
+    var ids=Object.keys(stt).filter(function(id){return find(id);}).sort(function(a,b){return stt[b]-stt[a];});
+    if(!SV.sel){SV.sel={}; SV.cmap={}; ids.slice(0,5).forEach(function(id,k){SV.sel[id]=1; SV.cmap[id]=PAL[k];});}
+    series=ids.map(function(id){return {key:id,name:find(id).name,color:SV.cmap[id]||'#C3CBE0',off:!SV.sel[id],get:function(d){return d.stud[id];}};});
+  }
+  series.forEach(function(se){
+    if(SV.split!=='stud') se.off=!!SV.hide[SV.split+'|'+se.key];
+    var g=sum(se.get);
+    se.pts=periods.map(function(p){return g(p.months);});
+    se.total=g(w.sel);
+    se.vals=se.pts.map(mval);
+  });
+  // Kennzahlen
+  var T=sum(function(d){return d.tot;}), tw=T(w.sel);
+  var activeMonths=w.sel.filter(function(m){return m>=all[0];}).length;
+  var best=null; w.sel.forEach(function(m){var r=det[m].tot.rev; if(r>0&&(!best||r>best.rev)) best={ym:m,rev:r};});
+  // Vergleich: letzter abgeschlossener Monat ggü. dem Monat davor bzw. dieses Jahr ggü. Vorjahr bis zum gleichen Monat
+  var cur=ymOf(today()), cmp;
+  if(SV.mode==='monat'){ var a1=ymAdd(cur,-1), a0=ymAdd(cur,-2);
+    cmp={lab:shortYm(a1)+' ggü. '+shortYm(a0), now:det[a1]?det[a1].tot.rev:0, prev:det[a0]?det[a0].tot.rev:0, nowL:fmtYm(a1), prevL:fmtYm(a0)}; }
+  else { var y=parts(cur)[0], mm=parts(cur)[1];
+    var ytd=function(yr){var r=0; for(var k=1;k<=mm;k++){var ym=yr+'-'+pad(k); if(det[ym]) r+=det[ym].tot.rev;} return r;};
+    cmp={lab:y+' ggü. '+(y-1)+' (jeweils Jan.–'+MON_S[mm-1]+')', now:ytd(y), prev:ytd(y-1), nowL:String(y), prevL:String(y-1)}; }
+  cmp.pct=cmp.prev>0?(cmp.now-cmp.prev)/cmp.prev*100:null;
   // Länder im Zeitraum
   var cRev={}, cStud={};
   w.sel.forEach(function(m){var a=agg[m]; for(var c in a.countries) cRev[c]=(cRev[c]||0)+a.countries[c]; for(var id in a.studs){(cStud[a.studs[id]]=cStud[a.studs[id]]||{})[id]=1;}});
-  var best=null; periods.forEach(function(p){if(p.tot>0&&(!best||p.tot>best.tot)) best=p;});
-  var activeMonths=w.sel.filter(function(m){return m>=all[0];}).length;
-  statCache={periods:periods,langs:langs,langTot:langTot,colors:colors,tot:totSel,prevTot:prevTot,best:best,avg:activeMonths?totSel/activeMonths:0,
-    cRev:cRev,cStud:cStud,first:all[0]};
+  statCache={periods:periods,series:series,tot:tw.rev,totW:tw,best:best,avg:activeMonths?tw.rev/activeMonths:0,cmp:cmp,cRev:cRev,cStud:cStud,first:all[0]};
   return statCache;
 }
 function seg(key,opts){return '<div class="filters" role="group">'+opts.map(function(o){return '<button data-act="sv" data-k="'+key+'" data-v="'+o[0]+'" class="'+(String(SV[key])===String(o[0])?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
 function renderStats(){
   var d=computeStats();
   var h='<div class="head"><div><h1>Statistik</h1><p class="sub">So entwickeln sich deine Umsätze'+(d.first?' · Daten seit '+fmtYm(d.first):'')+'</p></div></div>';
-  h+='<div class="sctl">'+seg('mode',[['monat','Monat für Monat'],['jahr','Jahr für Jahr']])+
-    seg('range',[[1,'1 J.'],[2,'2 J.'],[3,'3 J.'],[5,'5 J.'],[0,'Insgesamt']])+
-    seg('split',[['zus','Zusammen'],['lang','Nach Sprachen']])+
-    seg('basis',[['soll','Vereinbart'],['paid','Eingegangen']])+'</div>';
-  var ch=null; if(d.prevTot!=null&&d.prevTot>0) ch=(d.tot-d.prevTot)/d.prevTot*100;
+  h+='<div class="sctl"><span class="slab">Zeitraum</span>'+seg('mode',[['monat','Monat für Monat'],['jahr','Jahr für Jahr']])+
+    seg('range',[[1,'1 J.'],[2,'2 J.'],[3,'3 J.'],[5,'5 J.'],[0,'Insgesamt']])+'</div>';
   var rl=SV.range?(SV.mode==='jahr'?(SV.range===1?'dieses Jahr':'letzte '+SV.range+' Kalenderjahre'):(SV.range===1?'letzte 12 Monate':'letzte '+SV.range*12+' Monate')):'insgesamt';
+  var c=d.cmp, cls=c.pct==null?'':c.pct>=0?'up':'down';
   h+='<div class="grid tiles" style="margin-bottom:14px">'+
     tile('Umsatz im Zeitraum',money(d.tot),rl+(SV.basis==='paid'?' · nur eingegangen':''),'dark')+
-    tile('Ø pro Monat',money(d.avg),'über die Monate im Zeitraum')+
-    '<div class="card tile"><div class="lab">Veränderung</div><div class="val '+(ch==null?'':ch>=0?'up':'down')+'">'+(ch==null?'–':(ch>=0?'+':'')+num(ch,0)+' %')+'</div><div class="hint">'+(ch==null?'kein Vergleichszeitraum':'zum gleich langen Zeitraum davor ('+money(d.prevTot)+')')+'</div></div>'+
-    tile(SV.mode==='jahr'?'Bestes Jahr':'Bester Monat',d.best?money(d.best.tot):'–',d.best?d.best.label:'—')+
+    tile('Ø pro Monat',money(d.avg),d.best?'bester Monat: '+shortYm(d.best.ym)+' '+d.best.ym.slice(0,4)+' · '+money(d.best.rev):'—')+
+    tile('Ø pro 60 Minuten',d.totW.min?money(d.totW.rev/d.totW.min*60):'–','was dir eine Stunde Unterricht im Schnitt bringt')+
+    '<div class="card tile"><div class="lab">'+esc(c.lab)+'</div><div class="val '+cls+'">'+(c.pct==null?'–':(c.pct>=0?'+':'')+num(c.pct,0)+' %')+'</div>'+
+      '<div class="hint">'+(c.pct==null?(c.prev?'':'Für '+c.prevL+' gibt es noch keinen Umsatz zum Vergleichen'):money(c.now)+' statt '+money(c.prev))+'</div></div>'+
   '</div>';
-  h+='<div class="card chartcard"><div class="chart-h"><h2>Umsatz '+(SV.mode==='jahr'?'pro Jahr':'pro Monat')+'</h2>'+
-    '<button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button></div>';
-  if(SV.split==='lang') h+='<div class="legend">'+d.langs.map(function(l){return '<span><i style="background:'+d.colors[l]+'"></i>'+esc(l)+' <b>'+money(d.langTot[l])+'</b><small class="muted">'+(d.tot?num(d.langTot[l]/d.tot*100,0)+' %':'')+'</small></span>';}).join('')+'</div>';
+  var desc={rev:'Umsatz '+(SV.mode==='jahr'?'pro Jahr':'pro Monat'),per60:'Umsatz pro 60 Minuten Unterricht – zeigt, was sich am meisten lohnt',les:'Gegebene Unterrichtsstunden (Gruppenstunden einmal, ohne Ausfälle)'}[SV.metric];
+  h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="slab">Zeigen</span>'+seg('metric',[['rev','Umsatz'],['per60','pro 60 Min.'],['les','Stunden']])+
+    '<span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']])+
+    (SV.metric!=='les'?seg('basis',[['soll','Vereinbart'],['paid','Eingegangen']]):'')+'</div>'+
+    '<div class="chart-h"><h2 style="font-size:17px">'+desc+'</h2><button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button></div>';
+  // Legende (antippen zum Ein-/Ausblenden)
+  var tv=function(se){return SV.metric==='per60'?(se.total.min?money(se.total.rev/se.total.min*60):'–'):SV.metric==='les'?num(se.total.les)+' Std.':money(se.total.rev);};
+  if(SV.split!=='gesamt'){
+    h+='<div class="legend lg2">'+(d.series.length?d.series.map(function(se){return '<button type="button" class="lchip2'+(se.off?' off':'')+'" data-act="svs" data-key="'+esc(se.key)+'" title="'+(se.off?'einblenden':'ausblenden')+'"><i style="background:'+(se.off?'transparent':se.color)+';border-color:'+se.color+'"></i>'+esc(se.name)+' <b>'+tv(se)+'</b></button>';}).join('')
+      :'<span class="muted small">'+(SV.split==='grp'?'Noch keine Gruppen mit Umsatz im Zeitraum.':'Keine Daten im Zeitraum.')+'</span>')+'</div>';
+    h+='<p class="small muted" style="margin:0 0 6px">'+(SV.split==='stud'?'Tippe Namen an, um sie ein- oder auszublenden (höchstens 8 gleichzeitig). <button class="link" data-act="svtop" style="padding:0">Top 5 zeigen</button>':'Antippen blendet eine Linie ein oder aus.')+'</p>';
+  }
   h+='<div class="chartbox" id="chartbox"><div class="ctip" id="ctip"></div></div>';
-  if(SV.table) h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+(SV.split==='lang'?d.langs.map(function(l){return '<th class="num">'+esc(l)+'</th>';}).join(''):'')+'<th class="num">Gesamt</th></tr></thead><tbody>'+
-    d.periods.slice().reverse().map(function(p){return '<tr><td>'+esc(p.label)+'</td>'+(SV.split==='lang'?d.langs.map(function(l){return '<td class="num">'+money(p.langs[l]||0)+'</td>';}).join(''):'')+'<td class="num"><b>'+money(p.tot)+'</b></td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<p class="small muted" style="margin:6px 0 0">Hohler Punkt: '+(SV.mode==='jahr'?'das laufende Jahr':'der laufende Monat')+' – noch nicht abgeschlossen.</p>';
+  var vis=d.series.filter(function(se){return !se.off;});
+  if(SV.table) h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+mfmt(se.vals[o.k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
   h+='</div>';
   // Länder
   var cs=Object.keys(d.cRev).sort(function(a,b){return d.cRev[b]-d.cRev[a];});
@@ -1081,60 +1170,63 @@ function renderStats(){
   if(cs.indexOf('Ohne Angabe')>=0) h+='<p class="small muted" style="margin-top:10px">„Ohne Angabe“: Bei diesen Schülern ist noch kein Herkunftsland eingetragen – über den Stift auf der Schülerkarte nachtragen.</p>';
   return h;
 }
+function toggleSeries(key){
+  if(SV.split==='stud'){
+    SV.sel=SV.sel||{};
+    if(SV.sel[key]){ delete SV.sel[key]; delete SV.cmap[key]; }
+    else{ if(Object.keys(SV.sel).length>=8){toast('Höchstens 8 Schüler gleichzeitig – blende erst einen aus.');return;}
+      var used=Object.keys(SV.cmap).map(function(k){return SV.cmap[k];}); SV.sel[key]=1; SV.cmap[key]=PAL.filter(function(c){return used.indexOf(c)<0;})[0]; }
+  }else{ var k=SV.split+'|'+key; if(SV.hide[k]) delete SV.hide[k]; else SV.hide[k]=1; }
+}
 function niceStep(x){var p=Math.pow(10,Math.floor(Math.log10(x))), f=x/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+// Linienkurve: Punkte, gerade Verbindungen, Lücken bei fehlenden Werten
 function drawStats(){
   var d=statCache, box=document.getElementById('chartbox'); if(!d||!box) return;
-  var W=Math.max(300,box.clientWidth), H=W<560?240:300, L=W<560?52:64, R=8, T=12, B=34;
-  var P=d.periods, n=P.length, series=SV.split==='lang'?d.langs.map(function(l){return {name:l,color:d.colors[l],v:P.map(function(p){return p.langs[l]||0;})};})
-    :[{name:'Umsatz',color:'#1D3A9A',v:P.map(function(p){return p.tot;})}];
-  var max=Math.max.apply(null,P.map(function(p){return p.tot;}).concat([0]));
-  var step=max>0?niceStep(max/4):1, top=Math.max(step,Math.ceil(max/step)*step);
-  var pw=W-L-R, ph=H-T-B, band=pw/n, bw=Math.max(2,Math.min(band*(n>40?0.78:0.66),56));
-  var y=function(v){return T+ph-(v/top)*ph;};
-  var s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Umsatzentwicklung">';
-  for(var t=0;t<=top+1e-9;t+=step){var yy=Math.round(y(t))+.5;
-    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(t===0?'#C9D1E6':'#E8ECF5')+'" stroke-width="1"/>'+
-       '<text class="ax" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(moneyC(t))+'</text>';}
-  s+='<rect id="hov" x="0" y="'+T+'" width="'+band+'" height="'+ph+'" fill="#EEF2FB" opacity="0" rx="6"/>';
-  P.forEach(function(p,i){
-    var x=L+i*band+(band-bw)/2, base=T+ph, segs=series.map(function(se){return {c:se.color,v:se.v[i]};}).filter(function(g){return g.v>0;});
-    segs.forEach(function(g,k){
-      var hgt=g.v/top*ph, last=k===segs.length-1, yTop=base-hgt, hh=last?hgt:Math.max(0,hgt-2);
-      if(hh<=0){base-=hgt;return;}
-      if(last){var r=Math.min(4,bw/2,hh);
-        s+='<path d="M'+x+' '+base+'V'+(yTop+r)+'Q'+x+' '+yTop+' '+(x+r)+' '+yTop+'H'+(x+bw-r)+'Q'+(x+bw)+' '+yTop+' '+(x+bw)+' '+(yTop+r)+'V'+base+'Z" fill="'+g.c+'"/>';}
-      else s+='<rect x="'+x+'" y="'+(base-hh)+'" width="'+bw+'" height="'+hh+'" fill="'+g.c+'"/>';
-      base-=hgt;
-    });
+  var W=Math.max(300,box.clientWidth), H=W<560?250:310, L=W<560?54:66, R=14, T=14, B=34;
+  var P=d.periods, n=P.length, vis=d.series.filter(function(se){return !se.off;});
+  var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);});});
+  var max=Math.max.apply(null,vals.concat([0])), min=Math.min.apply(null,vals.concat([0]));
+  var step=max>0?niceStep((max-Math.min(0,min))/4):1, top=Math.max(step,Math.ceil(max/step)*step), bot=min<0?Math.floor(min/step)*step:0;
+  var pw=W-L-R, ph=H-T-B, band=pw/Math.max(1,n);
+  var x=function(i){return L+band*i+band/2;}, y=function(v){return T+ph-((v-bot)/(top-bot))*ph;};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Verlauf">';
+  for(var t=bot;t<=top+1e-9;t+=step){var yy=Math.round(y(t))+.5;
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(Math.abs(t)<1e-9?'#C9D1E6':'#E8ECF5')+'" stroke-width="1"/>'+
+       '<text class="ax" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(mfmtAx(t))+'</text>';}
+  s+='<line id="hov" x1="0" x2="0" y1="'+T+'" y2="'+(T+ph)+'" stroke="#9FB3E3" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
+  vis.forEach(function(se){
+    var path='', pen=false;
+    se.vals.forEach(function(v,i){ if(v==null){pen=false;return;} path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); pen=true; });
+    if(path) s+='<path d="'+path+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    se.vals.forEach(function(v,i){ if(v==null) return; var run=P[i].running;
+      s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="'+(run?4.5:4)+'" fill="'+(run?'#fff':se.color)+'" stroke="'+(run?se.color:'#fff')+'" stroke-width="2"/>'; });
   });
-  // x-Beschriftung
   var maxLab=Math.max(1,Math.floor(pw/(SV.mode==='jahr'?60:46))), every=Math.ceil(n/maxLab);
   P.forEach(function(p,i){ if((n-1-i)%every) return;
-    var cx=L+i*band+band/2, lab=SV.mode==='jahr'?p.key:MON_S[parts(p.key)[1]-1], sub=SV.mode==='monat'&&(parts(p.key)[1]===1||i===0||every>=12)?p.key.slice(0,4):'';
+    var cx=x(i), lab=SV.mode==='jahr'?p.key:MON_S[parts(p.key)[1]-1], sub=SV.mode==='monat'&&(parts(p.key)[1]===1||i===0)?p.key.slice(0,4):'';
     if(SV.mode==='monat'&&every>=12){lab=p.key.slice(0,4);sub='';}
     s+='<text class="ax" x="'+cx+'" y="'+(H-B+16)+'" text-anchor="middle">'+esc(lab)+'</text>'+(sub?'<text class="ax" x="'+cx+'" y="'+(H-B+30)+'" text-anchor="middle" style="font-weight:600">'+sub+'</text>':'');
   });
-  s+='<rect id="hit" x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="transparent"/></svg>';
+  if(!vis.length) s+='<text class="ax" x="'+(L+pw/2)+'" y="'+(T+ph/2)+'" text-anchor="middle">Keine Linie ausgewählt</text>';
+  s+='</svg>';
   var tip=document.getElementById('ctip'); box.innerHTML=s; box.appendChild(tip);
-  var svg=box.querySelector('svg'), hov=svg.getElementById?svg.querySelector('#hov'):null;
+  var svg=box.querySelector('svg'), hov=svg.querySelector('#hov');
   function show(i){
-    if(i<0||i>=n){tip.classList.remove('on');hov.setAttribute('opacity',0);return;}
-    hov.setAttribute('x',L+i*band); hov.setAttribute('opacity',1);
+    if(i<0||i>=n||!vis.length){tip.classList.remove('on');hov.setAttribute('opacity',0);return;}
+    hov.setAttribute('x1',x(i)); hov.setAttribute('x2',x(i)); hov.setAttribute('opacity',1);
     tip.textContent='';
     var tt=document.createElement('div'); tt.className='tt'; tt.textContent=P[i].label; tip.appendChild(tt);
-    var rows=SV.split==='lang'?series.slice().reverse():series;
-    rows.forEach(function(se){var r=document.createElement('div'); r.className='tr';
+    vis.slice().sort(function(a,b){return (b.vals[i]==null?-1e12:b.vals[i])-(a.vals[i]==null?-1e12:a.vals[i]);}).forEach(function(se){
+      var r=document.createElement('div'); r.className='tr';
       var k=document.createElement('i'); k.style.background=se.color; r.appendChild(k);
       var nm=document.createElement('span'); nm.textContent=se.name; r.appendChild(nm);
-      var v=document.createElement('b'); v.textContent=money(se.v[i]); r.appendChild(v); tip.appendChild(r);});
-    if(SV.split==='lang'){var r=document.createElement('div'); r.className='tr sum'; var nm=document.createElement('span'); nm.textContent='Gesamt'; r.appendChild(nm);
-      var v=document.createElement('b'); v.textContent=money(P[i].tot); r.appendChild(v); tip.appendChild(r);}
+      var v=document.createElement('b'); v.textContent=mfmt(se.vals[i]); r.appendChild(v); tip.appendChild(r);});
     tip.classList.add('on');
-    var sc=box.clientWidth/W, cx=(L+i*band+band/2)*sc, tw=tip.offsetWidth;
+    var sc=box.clientWidth/W, cx=x(i)*sc, tw=tip.offsetWidth;
     var left=cx+14; if(left+tw>box.clientWidth) left=cx-14-tw; if(left<0) left=4;
     tip.style.left=left+'px'; tip.style.top='8px';
   }
-  function idx(e){var rc=svg.getBoundingClientRect(), x=(e.clientX-rc.left)/rc.width*W; return Math.floor((x-L)/band);}
+  function idx(e){var rc=svg.getBoundingClientRect(), px=(e.clientX-rc.left)/rc.width*W; return Math.floor((px-L)/band);}
   svg.addEventListener('pointermove',function(e){show(idx(e));});
   svg.addEventListener('pointerdown',function(e){show(idx(e));});
   svg.addEventListener('pointerleave',function(){show(-1);});
@@ -1736,6 +1828,8 @@ app.addEventListener('click',function(e){
       toast(its.length+' Zahlungen von '+st.name+' erhalten ('+money(ra.sum)+')',function(){its.forEach(function(i){unpayItem(st,i);});save();render();});}
   else if(a==='unpay'){var rr=dueState(st); if(rr.lastPaid){var li=rr.lastPaid; unpayItem(st,li); save(); render(); toast('Zahlung zurückgenommen');}}
   else if(a==='sv'){var k=b.dataset.k, v=b.dataset.v; SV[k]=k==='range'?+v:v; render();}
+  else if(a==='svs'){toggleSeries(b.dataset.key); render();}
+  else if(a==='svtop'){SV.sel=null; SV.cmap={}; render();}
   else if(a==='svtable'){SV.table=!SV.table; render();}
     else if(a==='filter'){stFilter=b.dataset.f; render();}
   else if(a==='groups') openGroups();
