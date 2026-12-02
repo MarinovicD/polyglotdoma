@@ -81,7 +81,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pill.pausiert{background:#EEF0F5;color:var(--muted)}
 .pill.beendet{background:#EEF0F5;color:#7A84A6;text-decoration:none}
 .pill.grp{background:#F3ECE1;color:#7A5A2B}
-.pill.itk{background:#FDEBE3;color:#B14A1E;font-size:11px;padding:1px 7px;vertical-align:1px}
+.pill.itk{background:#FDE7E5;color:#C4231C;font-size:11px;padding:1px 7px;vertical-align:1px}
 .itlist .itr{display:grid;grid-template-columns:92px 1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .itlist .itr:first-child{border-top:0}
 .itr .itd{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
@@ -507,6 +507,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     <label class="f"><span id="itRateLab">Kurs: 1 $ = … €</span><input type="number" name="irate" min="0" step="0.0001" inputmode="decimal"></label>
   </div>
   <datalist id="countryList2"></datalist>
+  <div class="banner warn hide" id="itSim" style="margin:-4px 0 12px;padding:8px 12px"></div>
   <div class="calc" id="itCalc"></div>
   <p class="err" id="errIt"></p>
   <div class="dlg-foot" style="justify-content:space-between">
@@ -669,7 +670,7 @@ function itNetUsd(l){return Math.round((+l.usd||0)*(1-(+l.fee||0)/100)*100)/100;
 function itEur(l){return Math.round(itNetUsd(l)*(+l.rate||0)*100)/100;}
 function itIn(ym){return itLessons().filter(function(l){return ymOf(l.date)===ym;});}
 function itOn(){return S.showItalki!==false && itLessons().length>0;}
-function itId(name){return 'it:'+name.trim().toLowerCase();}
+function itId(name){return 'it:'+name.trim().replace(/\s+/g,' ').toLowerCase();}
 function itPseudo(id){
   var ls=itLessons().filter(function(l){return itId(l.name)===id;}); if(!ls.length) return null;
   var last=ls.slice().sort(function(a,b){return a.date<b.date?1:-1;})[0], langs=[];
@@ -1170,7 +1171,7 @@ function computeStats(){
   // Reihen je nach Aufteilung
   var series=[], cl=langColors();
   if(SV.split==='src') series=[{key:'direct',name:'Direkt (eigene Schüler)',color:'#1D3A9A',get:function(d){return d.src.direct.les||d.src.direct.rev?d.src.direct:null;}}]
-    .concat(itOn()?[{key:'italki',name:'italki',color:'#eb6834',get:function(d){return d.src.italki.les?d.src.italki:null;}}]:[]);
+    .concat(itOn()?[{key:'italki',name:'italki',color:'#E4322B',get:function(d){return d.src.italki.les?d.src.italki:null;}}]:[]);
   else if(SV.split==='gesamt') series=[{key:'tot',name:'Gesamt',color:'#1D3A9A',get:function(d){return d.tot;}}];
   else if(SV.split==='lang'){
     var ls={}; w.sel.forEach(function(m){for(var l in det[m].lang) if(det[m].lang[l].rev||det[m].lang[l].min) ls[l]=1;});
@@ -1263,7 +1264,7 @@ function renderStats(){
     var row=function(lab,a,b){return '<tr><td>'+lab+'</td><td class="num"><b>'+a+'</b></td><td class="num"><b>'+b+'</b></td></tr>';};
     var sh=function(x,t){return t?' <small class="muted">('+num(x/t*100,0)+' %)</small>':'';};
     h+='<div class="card" style="margin-top:14px"><h2>Direkt vs. italki</h2><p class="sub small" style="margin:-8px 0 8px">'+rl+' · immer beide, unabhängig vom Schalter oben · italki nach Gebühr und umgerechnet</p>'+
-      '<table class="cmp"><thead><tr><th></th><th class="num">Direkt</th><th class="num" style="color:#B14A1E">italki</th></tr></thead><tbody>'+
+      '<table class="cmp"><thead><tr><th></th><th class="num">Direkt</th><th class="num" style="color:#C4231C">italki</th></tr></thead><tbody>'+
       row('Umsatz',money(A.rev)+sh(A.rev,A.rev+B.rev),money(B.rev)+sh(B.rev,A.rev+B.rev))+
       row('Ø pro Monat <small>(Monate mit Unterricht)</small>',A.mo?money(A.rev/A.mo):'–',B.mo?money(B.rev/B.mo):'–')+
       row('pro 60 Minuten',A.min?money(A.rev/A.min*60):'–',B.min?money(B.rev/B.min*60):'–')+
@@ -1628,10 +1629,18 @@ function loadRate(){
     .catch(function(){ if(tok!==itRateTok) return; var lr=lastRate(); if(lr&&!E.irate.value) E.irate.value=lr.r;
       lab.textContent='Kurs nicht abrufbar – bitte prüfen (1 $ = … '+sign+')'; itCalc(); });
 }
+// ähnlich geschriebene Namen (Tippfehler, andere Schreibweise) – Levenshtein-Abstand
+function lev(a,b){a=a.toLowerCase();b=b.toLowerCase(); var m=[],i,j; for(i=0;i<=a.length;i++){m[i]=[i];} for(j=0;j<=b.length;j++) m[0][j]=j;
+  for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return m[a.length][b.length];}
+function norm(n){return n.trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+function similarName(n){ var x=norm(n); if(x.length<3) return null;
+  var c=itNamesList().filter(function(k){var y=norm(k); return y!==x && (lev(x,y)<=(x.length>6?2:1) || y.indexOf(x)===0&&x.length>=4 || x.indexOf(y)===0&&y.length>=4);});
+  return c[0]||null; }
 function itNamesList(){var m={}; itLessons().forEach(function(l){m[l.name]=1;}); return Object.keys(m).sort(function(a,b){return a.localeCompare(b,'de');});}
 function openIt(id){
   var l=id?itLessons().filter(function(x){return x.id===id;})[0]:null, E=fIt.elements, last=itLessons().slice().sort(function(a,b){return a.date<b.date?1:-1;})[0];
   itEdit=l?l.id:null; fIt.dataset.manual=l&&l.rate?'1':'0';
+  document.getElementById('itSim').classList.add('hide');
   document.getElementById('itTitle').textContent=l?'italki-Stunde bearbeiten':'italki-Stunde eintragen';
   document.getElementById('errIt').textContent=''; document.getElementById('btnItDel').classList.toggle('hide',!l);
   document.getElementById('itNames').innerHTML=itNamesList().map(function(n){return '<option value="'+esc(n)+'">';}).join('');
@@ -1648,12 +1657,16 @@ fIt.addEventListener('input',function(e){
   var E=fIt.elements;
   if(e.target.name==='irate') fIt.dataset.manual='1';
   if(e.target.dataset&&e.target.dataset.for==='idate'){ fIt.dataset.manual='0'; loadRate(); }
+  if(e.target.name==='iname'){ var sm=similarName(E.iname.value), box=document.getElementById('itSim'), exact=itNamesList().some(function(k){return norm(k)===norm(E.iname.value);});
+    box.classList.toggle('hide',!sm||exact); if(sm&&!exact) box.innerHTML='<span>Meinst du <b>'+esc(sm)+'</b>? Den Namen gibt es schon.</span><button type="button" class="btn small light" data-simname="'+esc(sm)+'">'+esc(sm)+' übernehmen</button>'; }
   if(e.target.name==='iname' && !itEdit){ // bekannten Namen: Land, Sprache, Dauer, Preis von der letzten Stunde übernehmen
-    var n=E.iname.value.trim().toLowerCase(), ls=itLessons().filter(function(l){return l.name.trim().toLowerCase()===n;}).sort(function(a,b){return a.date<b.date?1:-1;});
+    var n=norm(E.iname.value), ls=itLessons().filter(function(l){return norm(l.name)===n;}).sort(function(a,b){return a.date<b.date?1:-1;});
     if(ls.length){ var p=ls[0]; E.icountry.value=p.country||''; E.ilang.value=p.lang; E.imin.value=p.minutes; E.iusd.value=p.usd; }
   }
   itCalc();
 });
+document.getElementById('itSim').addEventListener('click',function(e){var b=e.target.closest('[data-simname]'); if(!b) return;
+  var E=fIt.elements; E.iname.value=b.dataset.simname; E.iname.dispatchEvent(new Event('input',{bubbles:true}));});
 fIt.addEventListener('submit',function(e){
   e.preventDefault(); var E=fIt.elements, err=document.getElementById('errIt');
   if(!E.idate.value){err.textContent='Bitte das Datum als TT.MM.JJJJ eintragen.';return;}
@@ -1661,7 +1674,7 @@ fIt.addEventListener('submit',function(e){
   if(!(+E.imin.value>0)){err.textContent='Bitte die Dauer eintragen.';return;}
   if(!(+E.iusd.value>0)){err.textContent='Bitte den Preis in $ eintragen.';return;}
   if(!(+E.irate.value>0)){err.textContent='Bitte den Kurs eintragen (1 $ = … '+(CUR_SIGN[S.currency]||S.currency)+').';return;}
-  var name=E.iname.value.trim(), known=itNamesList().filter(function(n){return n.toLowerCase()===name.toLowerCase();})[0]; if(known) name=known;
+  var name=E.iname.value.trim().replace(/\s+/g,' '), known=itNamesList().filter(function(n){return norm(n)===norm(name);})[0]; if(known) name=known;
   var c=E.icountry.value.trim();
   var data={date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
   if(itEdit){ var l=itLessons().filter(function(x){return x.id===itEdit;})[0]; for(var k in data) l[k]=data[k]; }
@@ -1679,7 +1692,7 @@ document.getElementById('btnItDel').addEventListener('click',function(){
 function itToggleChip(){
   if(!itLessons().length) return '';
   var on=S.showItalki!==false;
-  return '<button class="btn small '+(on?'light':'light')+'" data-act="ittoggle" title="italki-Umsätze in Übersicht und Statistik ein- oder ausblenden" style="'+(on?'border-color:#F2B59B':'opacity:.75')+'">'+(on?'✓ mit italki':'ohne italki')+'</button>';
+  return '<button class="btn small '+(on?'light':'light')+'" data-act="ittoggle" title="italki-Umsätze in Übersicht und Statistik ein- oder ausblenden" style="'+(on?'border-color:#F3A9A4':'opacity:.75')+'">'+(on?'✓ mit italki':'ohne italki')+'</button>';
 }
 function renderItalki(){
   var ls=itIn(itYm).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
@@ -1690,13 +1703,13 @@ function renderItalki(){
   ls.forEach(function(l){rev+=itEur(l); gross+=+l.usd; net+=itNetUsd(l); min+=+l.minutes; names[itId(l.name)]=1;});
   h+='<div class="head" style="margin-bottom:14px"><div></div><div class="monthnav"><button data-act="itprev" aria-label="Voriger Monat">‹</button><span>'+fmtYm(itYm)+'</span><button data-act="itnext" aria-label="Nächster Monat">›</button></div></div>';
   h+='<div class="grid tiles" style="margin-bottom:14px">'+
-    tile('Bei dir angekommen',money(rev),usd(gross)+' laut Profil − '+usd(gross-net)+' Gebühr','dark')+
+    tile('Bei dir angekommen',money(rev)+' <small style="font-size:16px;font-weight:600;opacity:.75">('+usd(gross)+')</small>','nach '+num(S.italki.fee)+' % Gebühr','dark')+
     tile('Stunden',num(ls.length),min?mins(min)+' insgesamt':'—')+
     tile('Pro 60 Minuten',min?money(rev/min*60):'–','nach Gebühr, umgerechnet')+
     tile('Schüler',Object.keys(names).length,'in diesem Monat')+'</div>';
   h+='<div class="card"><h2>Stunden im '+MONTHS[parts(itYm)[1]-1]+'</h2>'+(ls.length?'<div class="itlist">'+ls.map(function(l){
       return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
-        '<div class="ita"><b>'+money(itEur(l))+'</b><small>('+usd(l.usd)+' − '+num(l.fee)+' % · Kurs '+String(l.rate).replace('.',',')+')</small></div>'+
+        '<div class="ita"><b>'+money(itEur(l))+'</b><small>('+usd(l.usd)+')</small></div>'+
         '<button class="ib" data-act="itedit" data-id="'+l.id+'" title="Bearbeiten" aria-label="Bearbeiten">'+IC_EDIT+'</button></div>';}).join('')+'</div>'
     :'<p class="muted">In diesem Monat keine italki-Stunden.</p>')+'</div>';
   // alle Namen (automatisch)
