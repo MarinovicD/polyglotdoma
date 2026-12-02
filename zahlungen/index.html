@@ -1606,12 +1606,16 @@ function getRate(date){
   var cur=S.currency==='BAM'?'EUR':S.currency, key=date+'|'+S.currency;
   S.fx=S.fx||{};
   if(S.fx[key]) return Promise.resolve(S.fx[key]);
+  // Kurs nur etwa wöchentlich holen: liegt ein gespeicherter Kurs höchstens 7 Tage vom Datum entfernt, wird er wiederverwendet
+  var near=Object.keys(S.fx).filter(function(k){var p=k.split('|'); return p[1]===S.currency && Math.abs(diffDays(p[0],date))<=7;})
+    .sort(function(a,b){return Math.abs(diffDays(a.split('|')[0],date))-Math.abs(diffDays(b.split('|')[0],date));})[0];
+  if(near) return Promise.resolve(S.fx[near]);
   if(S.currency==='USD') return Promise.resolve({r:1,d:date,src:'gleiche Währung'});
   var q=date>=today()?'latest':date;
   return fetch('https://api.frankfurter.dev/v1/'+q+'?base=USD&symbols='+cur).then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(j){
     var v=j&&j.rates&&+j.rates[cur]; if(!(v>0)) throw 0;
     if(S.currency==='BAM') v=v*1.95583;
-    var o={r:Math.round(v*10000)/10000,d:j.date||date,src:'EZB'}; if(q!=='latest') {S.fx[key]=o; save();} return o;
+    var o={r:Math.round(v*10000)/10000,d:j.date||date,src:'EZB'}; S.fx[(q==='latest'?(j.date||date):date)+'|'+S.currency]=o; save(); return o;
   });
 }
 function lastRate(){var ks=Object.keys(S.fx||{}).filter(function(k){return k.split('|')[1]===S.currency;}).sort(); return ks.length?S.fx[ks[ks.length-1]]:null;}
