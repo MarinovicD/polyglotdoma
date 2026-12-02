@@ -574,6 +574,9 @@ function load(){
 // ältere Daten: Beträge je Sprache ergänzen
 function migrate(d){
   var b=blank(); for(var k in b) if(!(k in d)) d[k]=b[k];
+  var CREN={'Bosnien und Herzegowina':'Bosnien','Vereinigtes Königreich':'UK','Vereinigte Arabische Emirate':'UAE'};
+  d.students.forEach(function(st){ if(CREN[st.country]) st.country=CREN[st.country]; });
+  ((d.italki&&d.italki.lessons)||[]).forEach(function(l){ if(CREN[l.country]) l.country=CREN[l.country]; });
   d.students.forEach(function(st){
     var n=st.langs.length||1;
     if(st.type==='monat' && !st.parts){
@@ -1060,7 +1063,7 @@ function render(){
 window.addEventListener('hashchange',function(){render();window.scrollTo(0,0);});
 
 /* ---------- Statistik ---------- */
-var COUNTRIES=['Deutschland','Österreich','Schweiz','Bosnien und Herzegowina','Kroatien','Serbien','Montenegro','Slowenien','Nordmazedonien','Türkei','Libanon','Ägypten','Jordanien','Marokko','Tunesien','Vereinigtes Königreich','Irland','USA','Kanada','Niederlande','Belgien','Luxemburg','Frankreich','Italien','Spanien','Schweden','Norwegen','Dänemark','Polen'];
+var COUNTRIES=['Deutschland','Österreich','Schweiz','Bosnien','Kroatien','Serbien','Montenegro','Slowenien','Nordmazedonien','Türkei','Libanon','Ägypten','Jordanien','Marokko','Tunesien','UK','Irland','USA','Kanada','Niederlande','Belgien','Luxemburg','Frankreich','Italien','Spanien','Schweden','Norwegen','Dänemark','Polen'];
 function countryOptions(){var set=COUNTRIES.slice(); S.students.forEach(function(s){if(s.country&&set.indexOf(s.country)<0) set.push(s.country);}); return set;}
 // feste Farben je Sprache (validierte Reihenfolge, nie neu verteilt)
 var PAL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
@@ -2055,7 +2058,7 @@ function demo(){
     {name:'Lea Hoffmann',country:'Deutschland',langs:['Arabisch'],status:'aktiv',start:m(-14,parts(d(-3))[2]),type:'monat',fee:160,perMonth:4,minutes:60},
     {name:'Jonas Weber',country:'Österreich',langs:['Bosnisch'],status:'aktiv',start:m(-3,parts(d(4))[2]),type:'monat',fee:90,perMonth:2,minutes:60},
     {name:'Sara Novak',country:'Deutschland',langs:['Arabisch','Deutsch'],status:'aktiv',start:m(-22,parts(d(-12))[2]),type:'monat',fee:240,perMonth:8,minutes:45},
-    {name:'Mira Kovač',country:'Bosnien und Herzegowina',langs:['Deutsch'],status:'aktiv',start:m(-2,1),type:'stunde',price:35,minutes:60},
+    {name:'Mira Kovač',country:'Bosnien',langs:['Deutsch'],status:'aktiv',start:m(-2,1),type:'stunde',price:35,minutes:60},
     {name:'Tom Becker',country:'Schweiz',langs:['Arabisch'],status:'bald',start:d(10),type:'monat',fee:160,perMonth:4,minutes:60},
     {name:'Elif Yılmaz',country:'Türkei',langs:['Bosnisch'],status:'pausiert',start:m(-30,parts(d(-20))[2]),type:'monat',fee:120,perMonth:4,minutes:45}
   ].map(function(x){x.id=uid();x.pauses=[];x.paid={};x.lessons=[];
