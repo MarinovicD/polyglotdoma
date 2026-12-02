@@ -216,6 +216,8 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 /* Statistik */
 .sctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .sctl .filters{flex:none}
+.sgrp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:100%}
+@media (max-width:640px){.sgrp{flex-direction:column;align-items:stretch}.sgrp .filters{width:100%}.sgrp .filters button{flex:1}}
 .sctl .slab{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .lg2{gap:6px;margin:2px 0 6px}
 .lchip2{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px 5px 8px;font-size:14px;cursor:pointer;color:var(--ink)}
@@ -1150,10 +1152,12 @@ function renderStats(){
       '<div class="hint">'+(c.pct==null?(c.prev?'':'Für '+c.prevL+' gibt es noch keinen Umsatz zum Vergleichen'):money(c.now)+' statt '+money(c.prev))+'</div></div>'+
   '</div>';
   var desc={rev:'Umsatz '+(SV.mode==='jahr'?'pro Jahr':'pro Monat'),per60:'Umsatz pro 60 Minuten Unterricht – zeigt, was sich am meisten lohnt',les:'Gegebene Unterrichtsstunden (Gruppenstunden einmal, ohne Ausfälle)'}[SV.metric];
-  h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="slab">Zeigen</span>'+seg('metric',[['rev','Umsatz'],['per60','pro 60 Min.'],['les','Stunden']])+
-    '<span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']])+
+  var stud=SV.split==='stud';
+  h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="sgrp"><span class="slab">'+(stud?'Rangliste nach':'Zeigen')+'</span>'+
+    seg('metric',stud?[['rev','Umsatz'],['per60','pro Stunde (60 Min.)'],['les','Stunden']]:[['rev','Umsatz'],['per60','pro 60 Min.'],['les','Stunden']])+'</span>'+
+    '<span class="sgrp"><span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']])+'</span>'+
     (SV.metric!=='les'?seg('basis',[['soll','Vereinbart'],['paid','Eingegangen']]):'')+'</div>'+
-    '<div class="chart-h"><h2 style="font-size:17px">'+(SV.split==='stud'?{rev:'Schüler nach Umsatz im Zeitraum',per60:'Schüler nach Umsatz pro 60 Minuten – wer sich am meisten lohnt',les:'Schüler nach Unterrichtsstunden im Zeitraum'}[SV.metric]:desc)+'</h2>'+
+    '<div class="chart-h"><h2 style="font-size:17px">'+(SV.split==='stud'?{rev:'Schüler nach Umsatz im Zeitraum',per60:'Schüler nach Umsatz pro Stunde – immer auf 60 Minuten umgerechnet, damit unterschiedlich lange Stunden vergleichbar sind',les:'Schüler nach Unterrichtsstunden im Zeitraum'}[SV.metric]:desc)+'</h2>'+
       (SV.split==='stud'?'':'<button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button>')+'</div>';
   // Legende (antippen zum Ein-/Ausblenden)
   var per=SV.mode==='jahr'?'Jahr':'Monat';
@@ -1197,7 +1201,7 @@ function studRanking(d){
   return '<div class="srank">'+rows.map(function(r,k){
     var v=r[key], st=r.se.st;
     var sp=sparkline(r.se.pts.map(function(x){return x.has?x.rev:null;}));
-    var main=key==='les'?num(v)+' Std.':v==null?'–':money(v);
+    var main=key==='les'?num(v)+' Std.':v==null?'–':money(v)+(key==='p60'?' / 60 Min.':'');
     var others=[key!=='rev'?money(r.rev)+' Umsatz':null, 'Ø '+money(r.avg)+'/'+per, key!=='p60'?(r.p60==null?null:money(r.p60)+' pro 60 Min.'):null, key!=='les'?num(r.les)+' Std.':null].filter(Boolean).join(' · ');
     return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
       '<div class="sbar"><span class="sbt"><i style="width:'+(max&&v?Math.max(1,v/max*100):0)+'%"></i></span><span class="sval">'+main+'</span><small>'+others+'</small></div>'+
