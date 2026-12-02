@@ -223,6 +223,15 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 .lchip2 b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
 .lchip2.off{color:var(--muted);background:var(--porc)}
 .lchip2:hover{border-color:var(--aqua)}
+.srank{border-top:1px solid var(--line)}
+.srow{display:grid;grid-template-columns:28px minmax(120px,1.1fr) 2fr 96px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srk{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.snm{min-width:0}.snm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snm small{color:var(--muted);font-size:12px}
+.sbar{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;min-width:0}
+.sbt{height:10px;background:var(--porc);border-radius:5px;overflow:hidden}.sbt i{display:block;height:100%;background:var(--cobalt);border-radius:0 5px 5px 0}
+.sval{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sbar small{grid-column:1 / -1;color:var(--muted);font-size:12px;margin-top:3px}
+@media (max-width:640px){.srow{grid-template-columns:22px 1fr 70px;gap:4px 10px}.snm{grid-column:2}.sspark{grid-column:3;grid-row:1;justify-self:end}.sbar{grid-column:2 / 4}}
 .chartcard{padding:18px 18px 12px}
 .chart-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .chart-h h2{margin:0}
@@ -1097,15 +1106,15 @@ function computeStats(){
   }else{
     var stt={}; w.sel.forEach(function(m){for(var id in det[m].stud) stt[id]=(stt[id]||0)+det[m].stud[id].rev;});
     var ids=Object.keys(stt).filter(function(id){return find(id);}).sort(function(a,b){return stt[b]-stt[a];});
-    if(!SV.sel){SV.sel={}; SV.cmap={}; ids.slice(0,5).forEach(function(id,k){SV.sel[id]=1; SV.cmap[id]=PAL[k];});}
-    series=ids.map(function(id){return {key:id,name:find(id).name,color:SV.cmap[id]||'#C3CBE0',off:!SV.sel[id],get:function(d){return d.stud[id];}};});
+    series=ids.map(function(id){return {key:id,name:find(id).name,st:find(id),color:'#1D3A9A',get:function(d){return d.stud[id];}};});
   }
   series.forEach(function(se){
-    if(SV.split!=='stud') se.off=!!SV.hide[SV.split+'|'+se.key];
+    se.off=!!SV.hide[SV.split+'|'+se.key];
     var g=sum(se.get);
     se.pts=periods.map(function(p){return g(p.months);});
     se.total=g(w.sel);
     se.vals=se.pts.map(mval);
+    se.nper=se.pts.filter(function(x){return x.has;}).length;
   });
   // Kennzahlen
   var T=sum(function(d){return d.tot;}), tw=T(w.sel);
@@ -1144,18 +1153,24 @@ function renderStats(){
   h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="slab">Zeigen</span>'+seg('metric',[['rev','Umsatz'],['per60','pro 60 Min.'],['les','Stunden']])+
     '<span class="slab">Aufteilen</span>'+seg('split',[['gesamt','Gesamt'],['lang','Sprachen'],['grp','Gruppen'],['stud','Schüler']])+
     (SV.metric!=='les'?seg('basis',[['soll','Vereinbart'],['paid','Eingegangen']]):'')+'</div>'+
-    '<div class="chart-h"><h2 style="font-size:17px">'+desc+'</h2><button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button></div>';
+    '<div class="chart-h"><h2 style="font-size:17px">'+(SV.split==='stud'?{rev:'Schüler nach Umsatz im Zeitraum',per60:'Schüler nach Umsatz pro 60 Minuten – wer sich am meisten lohnt',les:'Schüler nach Unterrichtsstunden im Zeitraum'}[SV.metric]:desc)+'</h2>'+
+      (SV.split==='stud'?'':'<button class="link" data-act="svtable">'+(SV.table?'Tabelle ausblenden':'Als Tabelle anzeigen')+'</button>')+'</div>';
   // Legende (antippen zum Ein-/Ausblenden)
-  var tv=function(se){return SV.metric==='per60'?(se.total.min?money(se.total.rev/se.total.min*60):'–'):SV.metric==='les'?num(se.total.les)+' Std.':money(se.total.rev);};
-  if(SV.split!=='gesamt'){
+  var per=SV.mode==='jahr'?'Jahr':'Monat';
+  var tv=function(se){ if(SV.metric==='per60') return se.total.min?money(se.total.rev/se.total.min*60):'–';
+    if(!se.nper) return '–'; return 'Ø '+(SV.metric==='les'?num(se.total.les/se.nper)+' Std.':money(se.total.rev/se.nper))+'/'+per; };
+  if(SV.split==='stud'){ h+=studRanking(d); }
+  else if(SV.split!=='gesamt'){
     h+='<div class="legend lg2">'+(d.series.length?d.series.map(function(se){return '<button type="button" class="lchip2'+(se.off?' off':'')+'" data-act="svs" data-key="'+esc(se.key)+'" title="'+(se.off?'einblenden':'ausblenden')+'"><i style="background:'+(se.off?'transparent':se.color)+';border-color:'+se.color+'"></i>'+esc(se.name)+' <b>'+tv(se)+'</b></button>';}).join('')
       :'<span class="muted small">'+(SV.split==='grp'?'Noch keine Gruppen mit Umsatz im Zeitraum.':'Keine Daten im Zeitraum.')+'</span>')+'</div>';
-    h+='<p class="small muted" style="margin:0 0 6px">'+(SV.split==='stud'?'Tippe Namen an, um sie ein- oder auszublenden (höchstens 8 gleichzeitig). <button class="link" data-act="svtop" style="padding:0">Top 5 zeigen</button>':'Antippen blendet eine Linie ein oder aus.')+'</p>';
+    h+='<p class="small muted" style="margin:0 0 6px">Antippen blendet eine Linie ein oder aus. Die Werte sind '+(SV.metric==='per60'?'der Schnitt im ganzen Zeitraum':'der Durchschnitt pro '+per)+'.</p>';
   }
-  h+='<div class="chartbox" id="chartbox"><div class="ctip" id="ctip"></div></div>';
-  h+='<p class="small muted" style="margin:6px 0 0">Hohler Punkt: '+(SV.mode==='jahr'?'das laufende Jahr':'der laufende Monat')+' – noch nicht abgeschlossen.</p>';
+  if(SV.split!=='stud'){
+    h+='<div class="chartbox" id="chartbox"><div class="ctip" id="ctip"></div></div>';
+    h+='<p class="small muted" style="margin:6px 0 0">Hohler Punkt: '+(SV.mode==='jahr'?'das laufende Jahr':'der laufende Monat')+' – noch nicht abgeschlossen.</p>';
+  }
   var vis=d.series.filter(function(se){return !se.off;});
-  if(SV.table) h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
+  if(SV.table && SV.split!=='stud') h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
     d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+mfmt(se.vals[o.k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
   h+='</div>';
   // Länder
@@ -1170,13 +1185,34 @@ function renderStats(){
   if(cs.indexOf('Ohne Angabe')>=0) h+='<p class="small muted" style="margin-top:10px">„Ohne Angabe“: Bei diesen Schülern ist noch kein Herkunftsland eingetragen – über den Stift auf der Schülerkarte nachtragen.</p>';
   return h;
 }
+// Rangliste aller Schüler: sortiert nach der gewählten Kennzahl, Balken, alle Werte, kleine Verlaufslinie (Umsatz je Monat)
+function studRanking(d){
+  var per=SV.mode==='jahr'?'Jahr':'Monat';
+  var rows=d.series.map(function(se){var t=se.total;
+    return {se:se,rev:t.rev,avg:se.nper?t.rev/se.nper:0,p60:t.min>0?t.rev/t.min*60:null,les:t.les};});
+  var key=SV.metric==='rev'?'rev':SV.metric==='per60'?'p60':'les';
+  rows.sort(function(a,b){return (b[key]==null?-1:b[key])-(a[key]==null?-1:a[key]);});
+  var max=Math.max.apply(null,rows.map(function(r){return r[key]||0;}).concat([0]));
+  if(!rows.length) return '<p class="muted">Keine Schüler mit Unterricht im Zeitraum.</p>';
+  return '<div class="srank">'+rows.map(function(r,k){
+    var v=r[key], st=r.se.st;
+    var sp=sparkline(r.se.pts.map(function(x){return x.has?x.rev:null;}));
+    var main=key==='les'?num(v)+' Std.':v==null?'–':money(v);
+    var others=[key!=='rev'?money(r.rev)+' Umsatz':null, 'Ø '+money(r.avg)+'/'+per, key!=='p60'?(r.p60==null?null:money(r.p60)+' pro 60 Min.'):null, key!=='les'?num(r.les)+' Std.':null].filter(Boolean).join(' · ');
+    return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
+      '<div class="sbar"><span class="sbt"><i style="width:'+(max&&v?Math.max(1,v/max*100):0)+'%"></i></span><span class="sval">'+main+'</span><small>'+others+'</small></div>'+
+      '<span class="sspark" title="Umsatz je '+per+'">'+sp+'</span></div>';}).join('')+'</div>'+
+    '<p class="small muted" style="margin:8px 0 0">Alle Schüler mit Unterricht im Zeitraum. Die kleine Linie rechts zeigt den Umsatz je '+per+'.</p>';
+}
+function sparkline(vals){
+  var w=92,h=26,v=vals.filter(function(x){return x!=null;}); if(!v.length) return '';
+  var mx=Math.max.apply(null,v), mn=Math.min(0,Math.min.apply(null,v)), n=vals.length, pts=[], last=null;
+  vals.forEach(function(x,i){ if(x==null) return; var px=n>1?2+i*(w-4)/(n-1):w/2, py=h-3-((x-mn)/((mx-mn)||1))*(h-6); pts.push((pts.length?'L':'M')+px.toFixed(1)+' '+py.toFixed(1)); last=[px,py]; });
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+pts.join('')+'" fill="none" stroke="#4A68C2" stroke-width="1.6" stroke-linejoin="round"/>'+
+    (last?'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.6" fill="#1D3A9A"/>':'')+'</svg>';
+}
 function toggleSeries(key){
-  if(SV.split==='stud'){
-    SV.sel=SV.sel||{};
-    if(SV.sel[key]){ delete SV.sel[key]; delete SV.cmap[key]; }
-    else{ if(Object.keys(SV.sel).length>=8){toast('Höchstens 8 Schüler gleichzeitig – blende erst einen aus.');return;}
-      var used=Object.keys(SV.cmap).map(function(k){return SV.cmap[k];}); SV.sel[key]=1; SV.cmap[key]=PAL.filter(function(c){return used.indexOf(c)<0;})[0]; }
-  }else{ var k=SV.split+'|'+key; if(SV.hide[k]) delete SV.hide[k]; else SV.hide[k]=1; }
+  var k=SV.split+'|'+key; if(SV.hide[k]) delete SV.hide[k]; else SV.hide[k]=1;
 }
 function niceStep(x){var p=Math.pow(10,Math.floor(Math.log10(x))), f=x/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
 // Linienkurve: Punkte, gerade Verbindungen, Lücken bei fehlenden Werten
@@ -1829,7 +1865,6 @@ app.addEventListener('click',function(e){
   else if(a==='unpay'){var rr=dueState(st); if(rr.lastPaid){var li=rr.lastPaid; unpayItem(st,li); save(); render(); toast('Zahlung zurückgenommen');}}
   else if(a==='sv'){var k=b.dataset.k, v=b.dataset.v; SV[k]=k==='range'?+v:v; render();}
   else if(a==='svs'){toggleSeries(b.dataset.key); render();}
-  else if(a==='svtop'){SV.sel=null; SV.cmap={}; render();}
   else if(a==='svtable'){SV.table=!SV.table; render();}
     else if(a==='filter'){stFilter=b.dataset.f; render();}
   else if(a==='groups') openGroups();
