@@ -509,7 +509,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     <label class="f"><span id="itRateLab">Kurs: 1 $ = … €</span><input type="number" name="irate" min="0" step="0.0001" inputmode="decimal"></label>
   </div>
   <datalist id="countryList2"></datalist>
-  <label class="chk" style="margin:0 0 12px"><input type="checkbox" name="itrial"> Probestunde (ohne italki-Gebühr)</label>
+  <label class="f"><span>Art der Stunde</span><select name="ikind"><option value="single">Einzelstunde (21 % Gebühr)</option><option value="pack5">5er-Paket (19 % Gebühr)</option><option value="trial">Probestunde (keine Gebühr)</option></select></label>
   <div class="banner warn hide" id="itSim" style="margin:-4px 0 12px;padding:8px 12px"></div>
   <div class="calc" id="itCalc"></div>
   <p class="err" id="errIt"></p>
@@ -539,7 +539,6 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     </select></label>
     <label class="f"><span>„Anstehend“ ab … Tage vorher</span><input type="number" id="setSoon" min="1" max="31"></label>
   </div>
-  <label class="f"><span>italki-Gebühr in % (wird vom Preis in deinem Profil abgezogen)</span><input type="number" id="setItFee" min="0" max="60" step="0.5"></label>
   <div class="calc" style="margin-top:4px">
     Deine Daten liegen <b>nur in diesem Browser auf diesem Gerät</b>. Lade ab und zu eine Sicherung herunter und leg sie z. B. in dein Google Drive. Damit kannst du die Daten auch auf ein anderes Gerät oder eine neue Adresse übertragen.
     <div id="lastBackup" style="margin-top:6px"></div>
@@ -576,7 +575,7 @@ function migrate(d){
   var b=blank(); for(var k in b) if(!(k in d)) d[k]=b[k];
   var CREN={'Bosnien und Herzegowina':'Bosnien','Vereinigtes Königreich':'UK','Vereinigte Arabische Emirate':'UAE'};
   d.students.forEach(function(st){ if(CREN[st.country]) st.country=CREN[st.country]; });
-  ((d.italki&&d.italki.lessons)||[]).forEach(function(l){ if(CREN[l.country]) l.country=CREN[l.country]; });
+  ((d.italki&&d.italki.lessons)||[]).forEach(function(l){ if(CREN[l.country]) l.country=CREN[l.country]; if(!l.kind) l.kind=itKind(l); });
   d.students.forEach(function(st){
     var n=st.langs.length||1;
     if(st.type==='monat' && !st.parts){
@@ -1645,16 +1644,18 @@ function getRate(date){
   });
 }
 function lastRate(){var ks=Object.keys(S.fx||{}).filter(function(k){return k.split('|')[1]===S.currency;}).sort(); return ks.length?S.fx[ks[ks.length-1]]:null;}
-// Gebühr: Probestunde 0 %, sonst die bei der Stunde gespeicherte bzw. aktuelle Gebühr
+// Gebühr nach Art der Stunde (italki: Einzelstunde 21 %, 5er-Paket 19 %, Probestunde 0 %).
+// Beim Bearbeiten bleibt die gespeicherte Gebühr, solange die Art nicht geändert wird.
+var IT_KIND={single:{fee:21,lab:'Einzelstunde'},pack5:{fee:19,lab:'5er-Paket'},trial:{fee:0,lab:'Probestunde'}};
+function itKind(l){ return l.kind||(l.trial?'trial':Math.abs((+l.fee||0)-19)<0.5?'pack5':'single'); }
 function itFeeFor(){
-  if(fIt.elements.itrial.checked) return 0;
-  var l=itEdit?itLessons().filter(function(x){return x.id===itEdit;})[0]:null;
-  return l&&!l.trial&&l.fee!=null?+l.fee:S.italki.fee;
+  var k=fIt.elements.ikind.value, l=itEdit?itLessons().filter(function(x){return x.id===itEdit;})[0]:null;
+  return l&&itKind(l)===k&&l.fee!=null?+l.fee:IT_KIND[k].fee;
 }
 function itCalc(){
   var E=fIt.elements, u=+E.iusd.value||0, r=+E.irate.value||0, fee=itFeeFor();
   var net=Math.round(u*(1-fee/100)*100)/100, e=Math.round(net*r*100)/100, m=+E.imin.value||0;
-  document.getElementById('itCalc').innerHTML=u?((fee?usd(u)+' laut Profil − '+num(fee)+' % italki-Gebühr = <b>'+usd(net)+'</b>':'<b>'+usd(u)+'</b> – Probestunde, keine Gebühr')+(r?' → bei dir <b>'+money(e)+'</b>'+(m?' · '+money(e/m*60)+' pro 60 Min.':''):'')):'Gib den Preis so ein, wie er in deinem italki-Profil steht. Die Gebühr ziehe ich ab (bei Probestunden nicht).';
+  document.getElementById('itCalc').innerHTML=u?((fee?usd(u)+' laut Profil − '+num(Math.round(fee*10)/10)+' % italki-Gebühr ('+IT_KIND[E.ikind.value].lab+') = <b>'+usd(net)+'</b>':'<b>'+usd(u)+'</b> – Probestunde, keine Gebühr')+(r?' → bei dir <b>'+money(e)+'</b>'+(m?' · '+money(e/m*60)+' pro 60 Min.':''):'')):'Gib den Preis so ein, wie er in deinem italki-Profil steht. Die Gebühr ziehe ich je nach Art der Stunde ab.';
 }
 function loadRate(){
   var E=fIt.elements, d=E.idate.value, lab=document.getElementById('itRateLab'), tok=++itRateTok, sign=CUR_SIGN[S.currency]||S.currency;
@@ -1683,7 +1684,7 @@ function openIt(id){
   var langs=allLangs(); E.ilang.innerHTML=langs.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
   E.idate.value=l?l.date:today(); E.iname.value=l?l.name:''; E.icountry.value=l?(l.country||''):'';
   E.ilang.value=l?l.lang:(last?last.lang:langs[0]); E.imin.value=l?l.minutes:(last?last.minutes:60); E.iusd.value=l?l.usd:'';
-  E.irate.value=l?l.rate:''; E.itrial.checked=!!(l&&l.trial); syncDates(fIt);
+  E.irate.value=l?l.rate:''; E.ikind.value=l?itKind(l):'single'; syncDates(fIt);
   var sign=CUR_SIGN[S.currency]||S.currency;
   document.getElementById('itRateLab').textContent=l?'Kurs (gespeichert): 1 $ = … '+sign:'Kurs: 1 $ = … '+sign;
   itCalc(); openDlg(dIt); if(!l){ loadRate(); setTimeout(function(){E.iname.focus();},50); }
@@ -1696,7 +1697,7 @@ fIt.addEventListener('input',function(e){
     box.classList.toggle('hide',!sm||exact); if(sm&&!exact) box.innerHTML='<span>Meinst du <b>'+esc(sm)+'</b>? Den Namen gibt es schon.</span><button type="button" class="btn small light" data-simname="'+esc(sm)+'">'+esc(sm)+' übernehmen</button>'; }
   if(e.target.name==='iname' && !itEdit){ // bekannten Namen: Land, Sprache, Dauer, Preis von der letzten Stunde übernehmen
     var n=norm(E.iname.value), ls=itLessons().filter(function(l){return norm(l.name)===n;}).sort(function(a,b){return a.date<b.date?1:-1;});
-    if(ls.length){ var p=ls[0]; E.icountry.value=p.country||''; E.ilang.value=p.lang; E.imin.value=p.minutes; E.iusd.value=p.usd; }
+    if(ls.length){ var p=ls[0]; E.icountry.value=p.country||''; E.ilang.value=p.lang; E.imin.value=p.minutes; E.iusd.value=p.usd; E.ikind.value=itKind(p)==='trial'?'single':itKind(p); }
   }
   itCalc();
 });
@@ -1711,7 +1712,7 @@ fIt.addEventListener('submit',function(e){
   if(!(+E.irate.value>0)){err.textContent='Bitte den Kurs eintragen (1 $ = … '+(CUR_SIGN[S.currency]||S.currency)+').';return;}
   var name=E.iname.value.trim().replace(/\s+/g,' '), known=itNamesList().filter(function(n){return norm(n)===norm(name);})[0]; if(known) name=known;
   var c=E.icountry.value.trim();
-  var data={trial:E.itrial.checked,fee:itFeeFor(),date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
+  var data={kind:E.ikind.value,trial:E.ikind.value==='trial',fee:itFeeFor(),date:E.idate.value,name:name,country:c?c.charAt(0).toUpperCase()+c.slice(1):'',lang:E.ilang.value,minutes:+E.imin.value,usd:+E.iusd.value,rate:+E.irate.value,rateManual:fIt.dataset.manual==='1'};
   if(itEdit){ var l=itLessons().filter(function(x){return x.id===itEdit;})[0]; for(var k in data) l[k]=data[k]; }
   else { data.id=uid(); S.italki.lessons.push(data); }
   itYm=ymOf(data.date); save(); closeDlg(dIt); render();
@@ -1731,7 +1732,7 @@ function itToggleChip(){
 }
 function renderItalki(){
   var ls=itIn(itYm).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});
-  var h='<div class="head"><div><h1>italki</h1><p class="sub">Preise wie in deinem Profil in $, abzüglich '+num(S.italki.fee)+' % Gebühr (Probestunden ohne), umgerechnet mit dem Kurs des Unterrichtstags.</p></div>'+
+  var h='<div class="head"><div><h1>italki</h1><p class="sub">Preise wie in deinem Profil in $, abzüglich der italki-Gebühr (Einzelstunde 21 %, 5er-Paket 19 %, Probestunde keine), umgerechnet mit dem Kurs des Unterrichtstags.</p></div>'+
     '<div style="display:flex;gap:8px;flex-wrap:wrap">'+itToggleChip()+'<button class="btn" data-act="itadd">+ italki-Stunde</button></div></div>';
   if(!itLessons().length) return h+'<div class="card empty"><h2>Noch keine italki-Stunden</h2><p>Trag eine Stunde mit Datum, Name, Dauer und dem Preis aus deinem Profil ein. Der Schüler erscheint dann automatisch, ohne dass du ihn extra anlegen musst. In Übersicht und Statistik kannst du italki jederzeit ein- oder ausblenden.</p><button class="btn" data-act="itadd">+ italki-Stunde</button></div>';
   var rev=0,gross=0,net=0,min=0,names={};
@@ -1743,7 +1744,7 @@ function renderItalki(){
     tile('Pro 60 Minuten',min?money(rev/min*60):'–','nach Gebühr, umgerechnet')+
     tile('Schüler',Object.keys(names).length,'in diesem Monat')+'</div>';
   h+='<div class="card"><h2>Stunden im '+MONTHS[parts(itYm)[1]-1]+'</h2>'+(ls.length?'<div class="itlist">'+ls.map(function(l){
-      return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+(l.trial?'<span class="pill itk">Probestunde</span> ':'')+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
+      return '<div class="itr"><span class="itd">'+fmtDate(l.date)+'</span><div class="itn"><b>'+esc(l.name)+'</b><small>'+(l.trial?'<span class="pill itk">Probestunde</span> ':itKind(l)==='pack5'?'5er-Paket · ':'')+esc(l.lang)+' · '+(+l.minutes)+' Min.'+(l.country?' · '+esc(l.country):'')+'</small></div>'+
         '<div class="ita"><b>'+money(itEur(l))+'</b><small>('+usd(l.usd)+')</small></div>'+
         '<button class="ib" data-act="itedit" data-id="'+l.id+'" title="Bearbeiten" aria-label="Bearbeiten">'+IC_EDIT+'</button></div>';}).join('')+'</div>'
     :'<p class="muted">In diesem Monat keine italki-Stunden.</p>')+'</div>';
@@ -2036,12 +2037,11 @@ document.getElementById('confirmOk').addEventListener('click',function(){closeDl
 // Einstellungen
 var dSet=document.getElementById('dlgSettings');
 function openSettings(){
-  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays; document.getElementById('setItFee').value=S.italki.fee;
+  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays; 
   document.getElementById('lastBackup').textContent=S.lastBackup?'Letzte Sicherung: '+fmtDate(S.lastBackup.slice(0,10)):'Noch keine Sicherung heruntergeladen.';
   openDlg(dSet);
 }
 document.getElementById('btnSettings').addEventListener('click',openSettings);
-document.getElementById('setItFee').addEventListener('change',function(e){var v=Math.max(0,Math.min(60,+e.target.value||0)); e.target.value=v; S.italki.fee=v; save(); render();});
 document.getElementById('setCur').addEventListener('change',function(e){S.currency=e.target.value;save();render();});
 document.getElementById('setSoon').addEventListener('change',function(e){var v=Math.max(1,Math.min(31,+e.target.value||7));e.target.value=v;S.soonDays=v;save();render();});
 function exportData(){
