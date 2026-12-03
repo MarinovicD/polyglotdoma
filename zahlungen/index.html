@@ -407,6 +407,10 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
       <option value="now" id="optNow">diesem Monat</option><option value="start">Einstieg (alles korrigieren)</option>
     </select></label>
   </div>
+  <div class="f hide" id="curConv"><span>Bisher eingetragene Beträge (Zahlungen, Stunden, frühere Preise)</span>
+    <label class="chk" style="margin:4px 0"><input type="radio" name="curconv" value="keep"> <span id="ccKeep"></span></label>
+    <label class="chk" style="margin:4px 0 12px"><input type="radio" name="curconv" value="conv"> <span id="ccConv"></span></label>
+  </div>
   <div class="calc" id="calcBox"></div>
   <div id="waivedBox" class="hide">
     <div class="f" style="margin-bottom:6px"><span>Gestrichene Zahlungen</span></div>
@@ -1977,12 +1981,19 @@ function syncEnd(){
   if(on && !fS.elements.end.value){fS.elements.end.value=today(); syncDates(fS);}
 }
 fS.elements.status.addEventListener('change',syncEnd);
-fS.elements.cur.addEventListener('change',function(){
-  var o=fS.dataset.cur||'EUR', n=fS.elements.cur.value, t=today(), f=toMain(1,o,t)/toMain(1,n,t), r2=function(v){return v===''||v==null?v:String(Math.round(+v*f*100)/100);};
-  for(var l in vals){ vals[l].fee=r2(vals[l].fee); vals[l].price=r2(vals[l].price); }
-  if(origParts) origParts.forEach(function(p){p.fee=Math.round(p.fee*f*100)/100;});
-  fS.dataset.cur=n; renderParts();
-});
+// Währung wechseln: eingetragene Beträge bleiben, wie sie getippt sind (sie gelten in der gewählten Währung).
+// Bei einem bestehenden Schüler mit bisherigen Beträgen fragt das Formular, ob diese umgerechnet werden sollen.
+function stHasAmounts(st){ return !!st && (Object.keys(st.paid||{}).length>0 || (st.lessons||[]).length>0 || (st.hist||[]).length>0 ||
+  (S.absences||[]).some(function(a){return a.entries.some(function(e){return e.sid===st.id;});})); }
+function syncCurConv(){
+  var st=editId?find(editId):null, n=fS.elements.cur.value, box=document.getElementById('curConv'), on=!!st&&stCur(st)!==n&&stHasAmounts(st);
+  box.classList.toggle('hide',!on);
+  if(on){ var o=CUR_NAME[stCur(st)], nn=CUR_NAME[n];
+    document.getElementById('ccKeep').textContent='Stimmen schon – sie sind in '+nn+' gemeint, nur die Währung ändern';
+    document.getElementById('ccConv').textContent='Waren in '+o+' – in '+nn+' umrechnen (Umsatz bleibt gleich)'; }
+  fS.querySelectorAll('input[name=curconv]').forEach(function(r){ if(!on) r.checked=false; });
+}
+fS.elements.cur.addEventListener('change',function(){ fS.dataset.cur=fS.elements.cur.value; syncCurConv(); renderParts(); });
 fS.addEventListener('input',function(e){ if(e.target.name==='otherLangs') renderParts(); else calc(); });
 fS.addEventListener('change',function(e){ if(e.target.name==='lang') renderParts(); });
 fS.querySelectorAll('input[name=type]').forEach(function(r){r.addEventListener('change',syncType);});
@@ -1995,7 +2006,7 @@ function openStudent(st){
   document.getElementById('langChecks').innerHTML=langs.filter(function(l){return BASE_LANGS.indexOf(l)>=0||sel.indexOf(l)>=0;})
     .map(function(l){return '<label class="chk"><input type="checkbox" name="lang" value="'+esc(l)+'"'+(sel.indexOf(l)>=0?' checked':'')+'> '+esc(l)+'</label>';}).join('');
   var E=fS.elements;
-  E.name.value=st?st.name:''; E.otherLangs.value=''; E.country.value=st&&st.country?st.country:''; E.cur.value=stCur(st); fS.dataset.cur=E.cur.value;
+  E.name.value=st?st.name:''; E.otherLangs.value=''; E.country.value=st&&st.country?st.country:''; E.cur.value=stCur(st); fS.dataset.cur=E.cur.value; editId=st?st.id:null; syncCurConv();
   document.getElementById('countryList').innerHTML=countryOptions().map(function(c){return '<option value="'+esc(c)+'">';}).join('');
   E.status.value=st?st.status:'aktiv';
   E.start.value=st?st.start:today(); E.end.value=st&&st.end?st.end:''; syncDates(fS); syncEnd();
@@ -2028,12 +2039,17 @@ function renderLessonList(st){
     if(l.waived) return '<div><span style="text-decoration:line-through;color:var(--muted)">'+fmtDate(l.date)+' · '+(+l.minutes||0)+' Min. · '+money(l.price,stCur(st))+'</span><span>'+
       '<span class="pill pausiert">gestrichen</span> <button type="button" class="link" data-lunw="'+l.id+'">wiederherstellen</button>'+
       '<button type="button" class="link red" data-ldel="'+l.id+'">löschen</button></span></div>';
-    return '<div><span>'+fmtDate(l.date)+' · '+(+l.minutes||0)+' Min. · '+money(l.price,stCur(st))+(st.langs.length>1?' · '+esc(l.lang):'')+'</span><span>'+
+    return '<div><span>'+fmtDate(l.date)+' · '+(+l.minutes||0)+' Min. · <input type="number" class="lprice" data-lpr="'+l.id+'" value="'+(Math.round((+l.price||0)*100)/100)+'" min="0" step="0.01" inputmode="decimal" aria-label="Betrag" style="width:76px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;font:inherit"> '+(CUR_SIGN[stCur(st)]||stCur(st))+(st.langs.length>1?' · '+esc(l.lang):'')+'</span><span>'+
       '<span class="pill '+(l.paid?'bezahlt':'offen')+'">'+(l.paid?'bezahlt':'offen')+'</span> '+
       '<button type="button" class="link" data-lpay="'+l.id+'">'+(l.paid?'auf offen':'bezahlt')+'</button>'+
       (l.paid?'':'<button type="button" class="link muted" data-lwv="'+l.id+'">streichen</button>')+
       '<button type="button" class="link red" data-ldel="'+l.id+'">löschen</button></span></div>';}).join('');
 }
+document.getElementById('lessonList').addEventListener('change',function(e){
+  var st=find(editId), i=e.target; if(!st||!i.dataset.lpr) return;
+  var v=Math.max(0,Math.round((+String(i.value).replace(',','.')||0)*100)/100);
+  st.lessons.forEach(function(l){ if(l.id===i.dataset.lpr) l.price=v; }); save(); render(); toast('Betrag geändert');
+});
 document.getElementById('lessonList').addEventListener('click',function(e){
   var st=find(editId); if(!st) return; var b=e.target.closest('button'); if(!b) return;
   if(b.dataset.lpay){st.lessons.forEach(function(l){if(l.id===b.dataset.lpay) l.paid=l.paid?null:today();});}
@@ -2054,13 +2070,15 @@ fS.addEventListener('submit',function(e){
   if(E.status.value==='beendet' && E.end.value<E.start.value){err.textContent='Die letzte Stunde kann nicht vor dem Einstieg liegen.';return;}
   var miss=langs.filter(function(l){var v=vals[l]||{}; return !(+v.min>0) || (type==='monat'?(v.fee===''||v.fee==null||!(+v.per>0)):(v.price===''||v.price==null));});
   if(miss.length){err.textContent=(type==='monat'?'Bitte Betrag, Stunden pro Monat und Dauer eintragen für: ':'Bitte Preis und Dauer eintragen für: ')+miss.join(', ')+'.';return;}
+  var st0=editId?find(editId):null, ccv=(fS.querySelector('input[name=curconv]:checked')||{}).value;
+  if(st0 && stCur(st0)!==E.cur.value && stHasAmounts(st0) && !ccv){err.textContent='Bitte wählen: Sind die bisher eingetragenen Beträge schon in '+CUR_NAME[E.cur.value]+' gemeint oder sollen sie umgerechnet werden?';return;}
   var st=editId?find(editId):null, isNew=!st;
   if(!st){st={id:uid(),pauses:[],paid:{},lessons:[]};}
   var oldStatus=st.status, oldType=st.type, t=today();
   var changed=partsChanged();
   var cn=E.country.value.trim(); st.country=cn?cn.charAt(0).toUpperCase()+cn.slice(1):'';
   var oc=stCur(st), nc=E.cur.value;
-  if(!isNew && oc!==nc){ // bisherige Beträge in die neue Währung umrechnen (je zum Tag der Zahlung bzw. Stunde), damit Umsätze gleich bleiben
+  if(!isNew && oc!==nc && ccv==='conv'){ // bisherige Beträge in die neue Währung umrechnen (je zum Tag der Zahlung bzw. Stunde), damit Umsätze gleich bleiben
     var fx=function(v,d){return Math.round((+v||0)*toMain(1,oc,d)/toMain(1,nc,d)*100)/100;};
     (st.hist||[]).forEach(function(h){ h.parts=h.parts.map(function(p){var q={}; for(var k in p) q[k]=p[k]; q.fee=fx(p.fee,h.from+'-01'); return q;}); });
     Object.keys(st.paid||{}).forEach(function(k){var pp=st.paid[k]; if(pp) pp.amount=fx(pp.amount,pp.date);});
