@@ -728,18 +728,18 @@ function findAny(id){return id&&id.indexOf('it:')===0?itPseudo(id):find(id);}
 function memActiveOn(m,date){return m.from<=date && (!m.to || date<m.to);}
 function memInMonth(m,ym){return m.from<=ym+'-'+pad(daysIn(ym)) && (!m.to || m.to>ym+'-01');}
 function groupAdjust(ym){
-  var out={lessons:0,minutes:0,langs:{},groupLessons:0}, used={};
+  var out={lessons:0,minutes:0,langs:{},curs:{},groupLessons:0}, used={};
   (S.groups||[]).forEach(function(g){
-    var L=g.lang, counted=0, countedMin=0, maxL=0, maxM=0, dates={}, n=0;
+    var L=g.lang, counted=0, countedMin=0, maxL=0, maxM=0, dates={}, n=0, cc={};
     g.members.forEach(function(m){
       if(!memInMonth(m,ym)) return;
       var st=find(m.sid); if(!st || used[m.sid+'|'+L]) return;
-      var hit=false;
+      var hit=false, c=cc[stCur(st)]||(cc[stCur(st)]={les:0,min:0});
       monthItems(st,ym).forEach(function(i){
         if(i.kind==='monat'){
-          i.split.forEach(function(x){ if(x.lang===L && x.lessons>0){ hit=true; counted+=x.lessons; countedMin+=x.minutes; maxL=Math.max(maxL,x.lessons); maxM=Math.max(maxM,x.minutes);} });
+          i.split.forEach(function(x){ if(x.lang===L && x.lessons>0){ hit=true; counted+=x.lessons; countedMin+=x.minutes; c.les+=x.lessons; c.min+=x.minutes; maxL=Math.max(maxL,x.lessons); maxM=Math.max(maxM,x.minutes);} });
         }else if(i.split[0].lang===L && memActiveOn(m,i.due)){
-          hit=true; counted+=1; countedMin+=i.minutes; dates[i.due]=Math.max(dates[i.due]||0,i.minutes);
+          hit=true; counted+=1; countedMin+=i.minutes; c.les+=1; c.min+=i.minutes; dates[i.due]=Math.max(dates[i.due]||0,i.minutes);
         }
       });
       if(hit){used[m.sid+'|'+L]=1; n++;}
@@ -750,23 +750,27 @@ function groupAdjust(ym){
     var dL=gl-counted, dM=gm-countedMin;
     out.lessons+=dL; out.minutes+=dM; out.groupLessons+=gl;
     var o=out.langs[L]||(out.langs[L]={lessons:0,minutes:0}); o.lessons+=dL; o.minutes+=dM;
+    // je Währung: die Gruppenstunden anteilig auf die Währungen der Mitglieder verteilen
+    for(var k in cc){ var q=cc[k]; if(!q.les&&!q.min) continue; var w=out.curs[k]||(out.curs[k]={lessons:0,minutes:0});
+      w.lessons+=(counted?gl*q.les/counted:0)-q.les; w.minutes+=(countedMin?gm*q.min/countedMin:0)-q.min; }
   });
   return out;
 }
 function absenceLessons(ym){
-  var keys={}, out={lessons:0,minutes:0,langs:{}};
+  var keys={}, out={lessons:0,minutes:0,langs:{},curs:{}};
   (S.absences||[]).forEach(function(a){
     if(ymOf(a.from)!==ym) return;
     a.entries.forEach(function(e){
       var st=find(e.sid); if(!st||!(e.lessons>0)) return;
       var pt=partsFor(st,ym).filter(function(x){return x.lang===e.lang;})[0], mn=(pt&&+pt.minutes)||+st.minutes||60;
       var g=(S.groups||[]).filter(function(g){return g.lang===e.lang && g.members.some(function(m){return m.sid===e.sid&&memActiveOn(m,a.from);});})[0];
-      var k=a.id+'|'+(g?'g'+g.id:'s'+e.sid)+'|'+e.lang, o=keys[k]||(keys[k]={lang:e.lang,lessons:0,minutes:0});
+      var k=a.id+'|'+(g?'g'+g.id:'s'+e.sid)+'|'+e.lang, o=keys[k]||(keys[k]={lang:e.lang,cur:stCur(st),lessons:0,minutes:0});
       o.lessons=Math.max(o.lessons,+e.lessons); o.minutes=Math.max(o.minutes,+e.lessons*mn);
     });
   });
   Object.keys(keys).forEach(function(k){var o=keys[k]; out.lessons+=o.lessons; out.minutes+=o.minutes;
-    var l=out.langs[o.lang]||(out.langs[o.lang]={lessons:0,minutes:0}); l.lessons+=o.lessons; l.minutes+=o.minutes;});
+    var l=out.langs[o.lang]||(out.langs[o.lang]={lessons:0,minutes:0}); l.lessons+=o.lessons; l.minutes+=o.minutes;
+    var c=out.curs[o.cur]||(out.curs[o.cur]={lessons:0,minutes:0}); c.lessons+=o.lessons; c.minutes+=o.minutes;});
   return out;
 }
 // Geld, das in einem Monat tatsächlich eingegangen ist (nach Zahlungsdatum), abzüglich dort abgehakter Gutschriften
@@ -1178,11 +1182,13 @@ function monthDetail(ym,basis){
   // Gruppenstunden nur einmal zählen
   var ga=groupAdjust(ym); d.tot.min+=ga.minutes; d.tot.les+=ga.lessons;
   for(var L in ga.langs) add(d.lang,L,0,ga.langs[L].minutes,ga.langs[L].lessons);
+  for(var C in ga.curs) addC(C,0,ga.curs[C].minutes,ga.curs[C].lessons,0);
   // ausgefallene Stunden
   var ab=absenceLessons(ym); d.tot.min-=ab.minutes; d.tot.les-=ab.lessons;
   for(var L2 in ab.langs) add(d.lang,L2,0,-ab.langs[L2].minutes,-ab.langs[L2].lessons);
+  for(var C2 in ab.curs) addC(C2,0,-ab.curs[C2].minutes,-ab.curs[C2].lessons,0);
   (S.absences||[]).forEach(function(a){ if(ymOf(a.from)!==ym) return; a.entries.forEach(function(e){ var st=find(e.sid); if(!st) return;
-    var pt=partsFor(st,ym).filter(function(x){return x.lang===e.lang;})[0], mn=(pt&&+pt.minutes)||+st.minutes||60; add(d.stud,e.sid,0,-e.lessons*mn,-e.lessons); addC(stCur(st),0,-e.lessons*mn,-e.lessons,0); }); });
+    var pt=partsFor(st,ym).filter(function(x){return x.lang===e.lang;})[0], mn=(pt&&+pt.minutes)||+st.minutes||60; add(d.stud,e.sid,0,-e.lessons*mn,-e.lessons); }); });
   // Gruppen
   (S.groups||[]).forEach(function(g){ var r=groupMonth(g,ym,basis); if(r.rev||r.min) d.grp[g.id]=r; });
   // Quelle: direkt (eigene Schüler) und italki – immer berechnet, für den Vergleich
