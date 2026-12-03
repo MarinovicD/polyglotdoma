@@ -162,18 +162,22 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .count.ueber .n{color:var(--red)} .count.soon .n{color:var(--mid)} .count.done .n{color:var(--ok)}
 .section-t{display:flex;align-items:center;gap:10px;margin:26px 0 10px;font-weight:700;font-size:16px}
 .section-t .line{flex:1;height:1px;background:var(--line)}
-.due{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,.9fr) 200px;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:8px}
+.due{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.6fr) minmax(0,.9fr) 170px;gap:6px 20px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 18px;margin-bottom:8px}
 .due.ueber{border-left:5px solid var(--red)}
 .due.soon{border-left:5px solid var(--mid)}
 .due.done{border-left:5px solid var(--ok);background:#FBFCFE}
-.due .name{font-weight:700}
-.due .amt{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.due .k{font-size:12px;color:var(--muted);display:block}
-.due .end{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.due .name{font-weight:700;line-height:1.25}
+.due .k{font-size:13px;color:var(--muted);display:block;margin-top:3px}
+.due .c-st .pill{white-space:nowrap}
+.due .c-amt{text-align:right}
+.due .amt{font-weight:700;font-size:19px;font-variant-numeric:tabular-nums;display:block;line-height:1.2}
+.due .amt.sm{font-size:16px}
+.due .eq{font-size:13px;color:var(--muted);font-weight:500;display:block;font-variant-numeric:tabular-nums}
+.due .eq.cr{color:var(--ok)}
+.due .end{display:flex;flex-direction:column;gap:4px;align-items:stretch}
 .due .end .btn{width:100%;justify-content:center}
 .due .end .more{display:flex;gap:4px 14px;justify-content:center;flex-wrap:wrap}
 .due .end .more .link{font-size:13px;padding:0}
-.due .eq{font-size:13px;color:var(--muted);font-weight:500;display:block}
 .empty{text-align:center;padding:48px 20px}
 .empty p{color:var(--muted);max-width:520px;margin:8px auto 20px}
 .banner{background:var(--blue-bg);border:1px solid var(--aqua);border-radius:14px;padding:12px 16px;margin-bottom:20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:15px}
@@ -330,12 +334,12 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 @media (max-width:900px){
   .tiles{grid-template-columns:repeat(2,1fr)}
   .two{grid-template-columns:1fr}
-  .due{grid-template-columns:1fr auto;gap:6px 12px}
-  .due .c-stich{display:none}
-  .due .c-amt{grid-column:1 / -1}
-  .due .end{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .due{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 14px}
+  .due .c-who{grid-column:1;grid-row:1}
+  .due .c-amt{grid-column:2;grid-row:1;align-self:start}
+  .due .c-st{grid-column:1 / -1;grid-row:2}
+  .due .end{grid-column:1 / -1;grid-row:3;flex-direction:row;align-items:center;gap:14px}
   .due .end .btn{width:auto}
-  .due .end .more{justify-content:flex-start}
 }
 @media (max-width:640px){
   .wrap{padding:0 14px}
@@ -1096,31 +1100,35 @@ function shortYm(ym){var p=parts(ym);return ['Jan.','Feb.','März','Apr.','Mai',
 function sec(t){return '<div class="section-t">'+t+'<span class="line"></span></div>';}
 function stich(st){return st.type==='monat'?'jeden '+parts(st.start)[2]+'. des Monats':'bei jeder Stunde';}
 function dueRow(r){
-  var st=r.st, h='<div class="due '+r.cat+'">';
-  var what=r.item?(r.item.kind==='monat'?fmtYm(r.item.ym):'Stunde vom '+fmtDate(r.item.due)):'';
-  h+='<div><div class="name">'+esc(st.name)+(st.status==='pausiert'?' <span class="pill pausiert">pausiert</span>':'')+'</div><span class="k">'+esc(st.langs.join(', '))+'</span></div>';
-  if(r.cat==='ueber'){
-    h+='<div><span class="pill ueber">überfällig seit '+r.days+' '+(r.days===1?'Tag':'Tagen')+'</span><span class="k" style="margin-top:4px">'+what+' · fällig am '+fmtDate(r.item.due)+'</span></div>';
-  }else if(r.cat==='soon'){
-    h+='<div><span class="pill soon">'+(r.days===0?'heute fällig':'anstehend · in '+r.days+' '+(r.days===1?'Tag':'Tagen'))+'</span><span class="k" style="margin-top:4px">'+what+' · fällig am '+fmtDate(r.item.due)+'</span></div>';
-  }else{
-    h+='<div><span class="pill done">✓ erledigt</span><span class="k" style="margin-top:4px">'+(r.lastPaid?'zuletzt bezahlt am '+fmtDate(r.lastPaid.paid):'noch keine Zahlung')+'</span></div>';
+  var st=r.st, h='<div class="due '+r.cat+'">', m=st.type==='monat';
+  var lab=function(i){return i.kind==='monat'?shortYm(i.ym):fmtDate(i.due).slice(0,6);};
+  // 1: wer
+  h+='<div class="c-who"><div class="name">'+esc(st.name)+(st.status==='pausiert'?' <span class="pill pausiert">pausiert</span>':'')+'</div>'+
+    '<span class="k">'+esc(st.langs.join(', '))+' · '+(m?'Stichtag '+parts(st.start)[2]+'.':'pro Stunde')+'</span></div>';
+  // 2: Stand
+  var pill, det='';
+  if(r.cat==='done'){ pill='<span class="pill done">✓ erledigt</span>'; det=r.lastPaid?'zuletzt bezahlt am '+fmtDate(r.lastPaid.paid):'noch keine Zahlung'; }
+  else{
+    pill=r.cat==='ueber'?'<span class="pill ueber">überfällig seit '+r.days+' '+(r.days===1?'Tag':'Tagen')+'</span>'
+      :'<span class="pill soon">'+(r.days===0?'heute fällig':'fällig in '+r.days+' '+(r.days===1?'Tag':'Tagen'))+'</span>';
+    var o=r.open;
+    var each=o.length>1&&o.every(function(i){return i.cur===o[0].cur&&Math.abs(i.orig-o[0].orig)<0.005;});
+    det=o.length>1?o.length+' '+(o[0].kind==='monat'?'Monate':'Stunden')+(each?' à '+money(o[0].orig,o[0].cur):'')+' offen: '+o.map(lab).join(', ')
+      :(o[0].kind==='monat'?MONTHS[parts(o[0].ym)[1]-1]+' · fällig am '+fmtDate(o[0].due).slice(0,6):'Stunde vom '+fmtDate(o[0].due).slice(0,6));
   }
-  if(r.cat==='done'){
-    h+='<div><span class="k">Nächste Zahlung</span>'+(r.next?amtTxt(r.next)+' am '+fmtDate(r.next.due):'<span class="muted">–</span>')+'</div>';
-  }else{
-    var more=r.open.length-1;
-    h+='<div class="c-amt"><span class="k">'+(more>0?'Offen insgesamt':'Betrag')+'</span>'+dueAmt(r.open)+
-      (openCreditSum(st)>0.004?'<span class="k" style="color:var(--ok);margin-top:2px">+ '+credTxt(st)+' Gutschrift offen</span>':'')+
-      (more>0?'<span class="k" style="margin-top:4px">'+dueList(r.open)+'</span>':'')+'</div>';
+  h+='<div class="c-st">'+pill+'<span class="k">'+det+'</span></div>';
+  // 3: Betrag
+  if(r.cat==='done') h+='<div class="c-amt"><span class="k">nächste Zahlung</span>'+(r.next?'<span class="amt sm">'+money(r.next.orig,r.next.cur)+'</span><span class="eq">am '+fmtDate(r.next.due)+'</span>':'<span class="muted">–</span>')+'</div>';
+  else{
+    h+='<div class="c-amt">'+dueAmt(r.open)+
+      (openCreditSum(st)>0.004?'<span class="eq cr">+ '+credTxt(st)+' Gutschrift offen</span>':'')+'</div>';
   }
-  h+='<div class="c-stich"><span class="k">Stichtag</span>'+stich(st)+'</div>';
+  // 4: Aktionen
   h+='<div class="end">'+(r.cat!=='done'?
-    (r.open.length>1?'<button class="btn ok small" data-act="pay" data-id="'+st.id+'" title="Bucht die älteste offene Zahlung">✓ '+(r.item.kind==='monat'?shortYm(r.item.ym):fmtDate(r.item.due).slice(0,6))+' erhalten</button>'
-      :'<button class="btn ok small" data-act="pay" data-id="'+st.id+'">✓ Zahlung erhalten</button>')+
-     '<div class="more">'+(r.open.length>1?'<button class="link" data-act="payall" data-id="'+st.id+'">Alle erhalten</button>':'')+
-     '<button class="link muted" data-act="waive" data-id="'+st.id+'" title="Diese Zahlung wird nicht mehr fällig und zählt nicht zum Umsatz">'+(r.item.kind==='monat'?shortYm(r.item.ym):'Stunde')+' streichen</button></div>':
-    (r.lastPaid?'<button class="link" data-act="unpay" data-id="'+st.id+'">Letzte Zahlung zurücknehmen</button>':''))+'</div>';
+    '<button class="btn ok small" data-act="pay" data-id="'+st.id+'"'+(r.open.length>1?' title="Bucht die älteste offene Zahlung"':'')+'>✓ '+(r.open.length>1?lab(r.item)+' erhalten':'Erhalten')+'</button>'+
+     '<div class="more">'+(r.open.length>1?'<button class="link" data-act="payall" data-id="'+st.id+'">alle erhalten</button>':'')+
+     '<button class="link muted" data-act="waive" data-id="'+st.id+'" title="Diese Zahlung wird nicht mehr fällig und zählt nicht zum Umsatz">streichen</button></div>':
+    (r.lastPaid?'<div class="more"><button class="link muted" data-act="unpay" data-id="'+st.id+'" title="Letzte Zahlung zurücknehmen ('+lab(r.lastPaid)+')">'+lab(r.lastPaid)+' zurücknehmen</button></div>':''))+'</div>';
   return h+'</div>';
 }
 
