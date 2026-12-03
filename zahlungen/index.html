@@ -659,6 +659,10 @@ function toMain(a,cur,date){
   return m==='BAM'?eur*KM_EUR:m==='USD'?eur/usdRate(date):eur;
 }
 // Betrag eines Postens: in Schülerwährung, in Klammern umgerechnet (wie bei italki)
+// Summe mehrerer Posten: in der Währung des Schülers, in Klammern umgerechnet
+function sumTxt(its){ var c=its.length?its[0].cur:null, m=its.reduce(function(a,i){return a+i.amount;},0);
+  if(!c||c===S.currency||its.some(function(i){return i.cur!==c;})) return money(m);
+  return money(its.reduce(function(a,i){return a+i.orig;},0),c)+' ('+money(m)+')'; }
 function amtTxt(i){ return i.cur&&i.cur!==S.currency?money(i.orig,i.cur)+' ('+money(i.amount)+')':money(i.amount); }
 function items(st,uptoYm){
   var out=itemsRaw(st,uptoYm), c=stCur(st);
@@ -953,7 +957,7 @@ function renderOverview(){
     '<div class="small muted">'+(prev.n?prev.n+(prev.n===1?' Zahlung':' Zahlungen')+' · '+prev.rows.length+(prev.rows.length===1?' Schüler':' Schüler'):'nichts offen')+'</div></div></div>'+
     (prev.rows.length?'<table class="per"><tbody>'+prev.rows.map(function(r){
       return '<tr><td><b>'+esc(r.st.name)+'</b></td><td class="muted small">'+r.its.map(function(i){return i.kind==='monat'?shortYm(i.ym):'Stunde '+fmtDate(i.due).slice(0,6);}).join(', ')+'</td>'+
-        '<td class="num"><b>'+money(r.sum)+'</b></td><td class="num"><a class="link" href="#faellig">Zu den Fälligkeiten</a></td></tr>';}).join('')+'</tbody></table>':'')+
+        '<td class="num"><b>'+sumTxt(r.its)+'</b></td><td class="num"><a class="link" href="#faellig">Zu den Fälligkeiten</a></td></tr>';}).join('')+'</tbody></table>':'')+
   '</div>';
   // Offene Gutschriften aus Ausfällen (getrennt von den Zahlungen)
   if((S.absences||[]).length){
@@ -1086,7 +1090,7 @@ function dueRow(r){
     h+='<div><span class="k">Nächste Zahlung</span>'+(r.next?amtTxt(r.next)+' am '+fmtDate(r.next.due):'<span class="muted">–</span>')+'</div>';
   }else{
     var more=r.open.length-1;
-    h+='<div><span class="k">'+(more>0?'Offen insgesamt':'Betrag')+'</span><span class="amt">'+(r.open.length===1?amtTxt(r.open[0]):money(r.sum))+'</span>'+
+    h+='<div><span class="k">'+(more>0?'Offen insgesamt':'Betrag')+'</span><span class="amt">'+sumTxt(r.open)+'</span>'+
       (openCreditSum(st)>0.004?'<span class="k" style="color:var(--ok)">+ Gutschrift '+credTxt(st)+' offen (siehe oben)</span>':'')+
       (more>0?'<span class="k">'+r.open.length+' Zahlungen: '+r.open.map(function(i){return (i.kind==='monat'?shortYm(i.ym):fmtDate(i.due).slice(0,6))+' '+amtTxt(i);}).join(', ')+'</span>':'')+'</div>';
   }
@@ -2204,7 +2208,7 @@ app.addEventListener('click',function(e){
       ask('Zahlung streichen?','Die Zahlung für '+wl+' ('+amtTxt(wi)+') von '+st.name+' wird gestrichen: Sie ist nicht mehr fällig und zählt nicht zum Umsatz. Du kannst das über den Stift beim Schüler wieder rückgängig machen.','Streichen',function(){
         waiveItem(st,wi,true); save(); render(); toast('Zahlung gestrichen ('+wl+')',function(){waiveItem(st,wi,false);save();render();});});}}
   else if(a==='payall'){var ra=dueState(st), its=ra.open.slice(); its.forEach(function(i){payItem(st,i);}); save(); render();
-      toast(its.length+' Zahlungen von '+st.name+' erhalten ('+money(ra.sum)+')',function(){its.forEach(function(i){unpayItem(st,i);});save();render();});}
+      toast(its.length+' Zahlungen von '+st.name+' erhalten ('+sumTxt(its)+')',function(){its.forEach(function(i){unpayItem(st,i);});save();render();});}
   else if(a==='unpay'){var rr=dueState(st); if(rr.lastPaid){var li=rr.lastPaid; unpayItem(st,li); save(); render(); toast('Zahlung zurückgenommen');}}
   else if(a==='sv'){var k=b.dataset.k, v=b.dataset.v; SV[k]=k==='range'?+v:v; render();}
   else if(a==='svs'){toggleSeries(b.dataset.key); render();}
