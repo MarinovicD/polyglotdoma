@@ -257,6 +257,32 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 .sbar small{grid-column:1 / -1;color:var(--muted);font-size:12px;margin-top:3px}
 @media (max-width:640px){.srow{grid-template-columns:22px 1fr 70px;gap:4px 10px}.snm{grid-column:2}.sspark{grid-column:3;grid-row:1;justify-self:end}.sbar{grid-column:2 / 4}}
 .chartcard{padding:18px 18px 12px}
+.goalc{padding:16px 18px}
+.goalc .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.goalc .gh h2{font-size:17px;margin:0}
+.gnow .gtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.gpct{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.gpct.ok{color:var(--ok)}
+.gbar{position:relative;height:16px;border-radius:999px;background:#EDF0F7;overflow:visible}
+.gbar i{position:absolute;top:0;bottom:0;border-radius:999px}
+.gbar i.gs{left:0;background:var(--ok)}
+.gbar i.ge{background:repeating-linear-gradient(135deg,#9CC7B1 0 5px,#C4E0D1 5px 10px);border-radius:0 999px 999px 0}
+.gbar b.gm{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.glg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13px;color:var(--muted)}
+.glg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.glg i.gs{background:var(--ok)} .glg i.ge{background:repeating-linear-gradient(135deg,#9CC7B1 0 3px,#C4E0D1 3px 6px)}
+.glg .okt{color:var(--ok);font-weight:600}
+.gpast{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.gcols{position:relative;display:flex;gap:6px;align-items:flex-end;height:130px;padding-right:30px}
+.gcols .glab{position:absolute;right:0;bottom:calc(12px + (100% - 34px) * var(--gl) / 100);font-size:11px;font-weight:600;color:var(--ink);opacity:.6}
+.gcols::after{content:'';position:absolute;left:0;right:30px;bottom:calc(18px + (100% - 34px) * var(--gl) / 100);border-top:2px dashed var(--ink);opacity:.35;pointer-events:none}
+.gc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;height:100%}
+.gc .gt{flex:1;width:100%;max-width:34px;padding-top:16px;display:flex;flex-direction:column;justify-content:flex-end;box-sizing:border-box}
+.gc .gb{position:relative;display:block;width:100%}
+.gc .gb i{position:absolute;inset:0;background:#9FB3E3;border-radius:5px 5px 0 0}
+.gc .gv{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:11px;color:var(--muted);line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gc.ok .gb i{background:var(--ok)} .gc.ok .gv{color:var(--ok);font-weight:700}
+.gc .gl2{font-size:11px;color:var(--muted);height:18px;line-height:18px}
 .chart-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .chart-h h2{margin:0}
 .legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin:4px 0 6px}
@@ -557,6 +583,7 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     </select></label>
     <label class="f"><span>„Anstehend“ ab … Tage vorher</span><input type="number" id="setSoon" min="1" max="31"></label>
   </div>
+  <label class="f"><span>Monatsziel Umsatz (leer = kein Ziel) – ein neues Ziel gilt ab diesem Monat, frühere Monate behalten ihr Ziel</span><input type="number" id="setGoal" min="0" step="50" inputmode="numeric"></label>
   <div class="calc" style="margin-top:4px">
     Deine Daten liegen <b>nur in diesem Browser auf diesem Gerät</b>. Lade ab und zu eine Sicherung herunter und leg sie z. B. in dein Google Drive. Damit kannst du die Daten auch auf ein anderes Gerät oder eine neue Adresse übertragen.
     <div id="lastBackup" style="margin-top:6px"></div>
@@ -591,6 +618,7 @@ function load(){
 // ältere Daten: Beträge je Sprache ergänzen
 function migrate(d){
   var b=blank(); for(var k in b) if(!(k in d)) d[k]=b[k];
+  if(!d.goals) d.goals=[{from:'',amount:1000}]; // Monatsziel Umsatz (Wunsch des Gründers: 1.000 €); neue Ziele gelten ab ihrem Monat
   var CREN={'Bosnien und Herzegowina':'Bosnien','Vereinigtes Königreich':'UK','Vereinigte Arabische Emirate':'UAE'};
   d.students.forEach(function(st){ if(CREN[st.country]) st.country=CREN[st.country]; });
   ((d.italki&&d.italki.lessons)||[]).forEach(function(l){ if(CREN[l.country]) l.country=CREN[l.country]; if(!l.kind) l.kind=itKind(l); });
@@ -1009,6 +1037,10 @@ function renderOverview(){
     '</div><div class="card"><h2>Pro Schüler</h2>'+ph+'</div></div>';
   return h;
 }
+// Monatsziel für einen Monat (in der eigenen Währung); 0 = kein Ziel
+function goalFor(ym){ var g=0; (S.goals||[]).forEach(function(x){ if(x.from<=ym) g=+x.amount||0; }); return g; }
+function setGoal(v){ var cur=ymOf(today()), G=S.goals||(S.goals=[]), last=G[G.length-1];
+  if(last&&last.from===cur) last.amount=v; else if(!last||+last.amount!==v) G.push({from:cur,amount:v}); }
 function tile(lab,val,hint,cls){return '<div class="card tile '+(cls||'')+'"><div class="lab">'+lab+'</div><div class="val">'+val+'</div><div class="hint">'+hint+'</div></div>';}
 
 function modelText(st){
@@ -1317,10 +1349,41 @@ function computeStats(){
     for(var a in x.dirStud) srcC.direct.st[a]=1; for(var b2 in x.itNames) srcC.italki.st[b2]=1;});
   srcC.n=activeMonths;
   var curC={}; w.sel.forEach(function(m){var x=det[m].cur; for(var k in x){var o=curC[k]||(curC[k]={rev:0,orig:0,les:0}); o.rev+=x[k].rev; o.orig+=x[k].orig||0; o.les+=x[k].les;}});
-  statCache={curC:curC,srcC:srcC,periods:periods,series:series,tot:tw.rev,totW:tw,best:best,avg:activeMonths?tw.rev/activeMonths:0,cmp:cmp,cRev:cRev,cStud:cStud,first:all[0]};
+  // Monatsziel: je Monat im Zeitraum (gewählte Basis); laufender Monat mit Stand und Erwartung
+  var cm=ymOf(today()), goal={rows:w.sel.filter(function(m){return m>=all[0];}).map(function(m){
+      var r={ym:m,rev:det[m].tot.rev,goal:goalFor(m),running:m===cm};
+      if(r.running){ r.stand=(SV.basis==='paid'?det[m]:monthDetail(m,'paid')).tot.rev; r.exp=(SV.basis==='soll'?det[m]:monthDetail(m,'soll')).tot.rev; }
+      return r; })};
+  goal.now=goalFor(cm);
+  statCache={goal:goal,curC:curC,srcC:srcC,periods:periods,series:series,tot:tw.rev,totW:tw,best:best,avg:activeMonths?tw.rev/activeMonths:0,cmp:cmp,cRev:cRev,cStud:cStud,first:all[0]};
   return statCache;
 }
 function seg(key,opts){return '<div class="filters" role="group">'+opts.map(function(o){return '<button data-act="sv" data-k="'+key+'" data-v="'+o[0]+'" class="'+(String(SV[key])===String(o[0])?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
+// Karte „Monatsziel“: laufender Monat als Fortschrittsbalken, frühere Monate als kleine Säulen (Anteil am Ziel)
+function goalCard(G){
+  if(!G||!G.now&&!G.rows.some(function(r){return r.goal;})) return '<div class="card goalc" style="margin-bottom:14px"><div class="gh"><h2>Monatsziel</h2><button class="link" data-act="goal">Ziel setzen</button></div><p class="small muted" style="margin:0">Leg ein Umsatzziel pro Monat fest, dann siehst du hier, wie nah du dran bist.</p></div>';
+  var h='<div class="card goalc" style="margin-bottom:14px"><div class="gh"><h2>Monatsziel '+money(G.now)+'</h2><button class="link" data-act="goal">Ziel ändern</button></div>';
+  var run=G.rows.filter(function(r){return r.running;})[0];
+  if(run&&run.goal){
+    var g=run.goal, sc=Math.max(g,run.exp,run.stand)*1.04, pS=run.stand/sc*100, pE=Math.max(0,run.exp-run.stand)/sc*100, pG=g/sc*100;
+    var reached=run.exp>=g, rest=Math.max(0,g-run.exp);
+    h+='<div class="gnow"><div class="gtop"><span><b>'+MONTHS[parts(run.ym)[1]-1]+'</b> <span class="muted">(läuft noch)</span></span>'+
+      '<span class="gpct'+(reached?' ok':'')+'">'+num(run.exp/g*100,0)+' %</span></div>'+
+      '<div class="gbar" role="img" aria-label="'+money(run.stand)+' eingegangen, '+money(run.exp)+' erwartet von '+money(g)+'"><i class="gs" style="width:'+pS+'%"></i><i class="ge" style="left:'+pS+'%;width:'+pE+'%"></i><b class="gm" style="left:'+pG+'%"></b></div>'+
+      '<div class="glg"><span><i class="gs"></i>'+money(run.stand)+' eingegangen</span><span><i class="ge"></i>'+money(run.exp)+' erwartet</span><span class="'+(reached?'okt':'')+'">'+(reached?'Ziel erreicht'+(run.exp>g?' (+'+money(run.exp-g)+')':''):'noch '+money(rest)+' bis zum Ziel')+'</span></div></div>';
+  }
+  var past=G.rows.filter(function(r){return !r.running&&r.goal;});
+  if(past.length){
+    var hit=past.filter(function(r){return r.rev>=r.goal-0.005;}).length, best=past.slice().sort(function(a,b){return b.rev/b.goal-a.rev/a.goal;})[0];
+    var mx=Math.max(100,Math.max.apply(null,past.map(function(r){return r.rev/r.goal*100;})));
+    h+='<div class="gpast"><div class="small muted" style="margin-bottom:8px">Frühere Monate ('+(SV.basis==='paid'?'eingegangen':'vereinbart')+') · Ziel erreicht in <b style="color:var(--ink)">'+hit+' von '+past.length+'</b> Monaten'+
+      (hit<past.length?' · am nächsten dran: '+shortYm(best.ym)+' mit '+num(best.rev/best.goal*100,0)+' %':'')+'</div><div class="gcols" style="--gl:'+(100/mx*100).toFixed(2)+'"><span class="glab">Ziel</span>'+
+      past.map(function(r){var pc=r.rev/r.goal*100, ok=pc>=99.995;
+        return '<div class="gc'+(ok?' ok':'')+'" title="'+fmtYm(r.ym)+': '+money(r.rev)+' von '+money(r.goal)+' ('+num(pc,0)+' %)"><span class="gt"><span class="gb" style="height:'+Math.max(2,pc/mx*100)+'%"><span class="gv">'+num(pc,0)+'%</span><i></i></span></span><span class="gl2">'+MON_S[parts(r.ym)[1]-1]+'</span></div>';}).join('')+
+      '</div></div>';
+  }
+  return h+'</div>';
+}
 function renderStats(){
   var d=computeStats();
   var h='<div class="head"><div><h1>Statistik</h1><p class="sub">So entwickeln sich deine Umsätze'+(d.first?' · Daten seit '+fmtYm(d.first):'')+'</p></div></div>';
@@ -1336,6 +1399,7 @@ function renderStats(){
     '<div class="card tile"><div class="lab">'+esc(c.lab)+'</div><div class="val '+cls+'">'+(c.pct==null?'–':(c.pct>=0?'+':'')+num(c.pct,0)+' %')+'</div>'+
       '<div class="hint">'+(c.pct==null?(c.prev?'':'Für '+c.prevL+' gibt es noch keinen Umsatz zum Vergleichen'):money(c.now)+' statt '+money(c.prev))+'</div></div>'+
   '</div>';
+  h+=goalCard(d.goal);
   var desc={rev:'Umsatz '+(SV.mode==='jahr'?'pro Jahr':'pro Monat'),per60:'Umsatz pro 60 Minuten Unterricht – zeigt, was sich am meisten lohnt',les:'Gegebene Unterrichtsstunden (Gruppenstunden einmal, ohne Ausfälle)'}[SV.metric];
   var stud=SV.split==='stud';
   h+='<div class="card chartcard"><div class="sctl" style="margin-bottom:12px"><span class="sgrp"><span class="slab">'+(stud?'Rangliste nach':'Zeigen')+'</span>'+
@@ -1433,6 +1497,9 @@ function drawStats(){
   var W=Math.max(300,box.clientWidth), H=W<560?250:310, L=W<560?54:66, R=14, T=14, B=34;
   var P=d.periods, n=P.length, vis=d.series.filter(function(se){return !se.off;});
   var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);}); se.runv.forEach(function(r){if(r){vals.push(r.stand);vals.push(r.exp);}});});
+  var gl=SV.metric==='rev'&&SV.split==='gesamt'&&SV.mode==='monat'&&vis.length?P.map(function(p){return goalFor(p.key)||null;}):null;
+  if(gl&&!gl.some(function(v){return v;})) gl=null;
+  if(gl) gl.forEach(function(v){if(v) vals.push(v);});
   var max=Math.max.apply(null,vals.concat([0])), min=Math.min.apply(null,vals.concat([0]));
   var step=max>0?niceStep((max-Math.min(0,min))/4):1, top=Math.max(step,Math.ceil(max/step)*step), bot=min<0?Math.floor(min/step)*step:0;
   var pw=W-L-R, ph=H-T-B, band=pw/Math.max(1,n);
@@ -1441,6 +1508,12 @@ function drawStats(){
   for(var t=bot;t<=top+1e-9;t+=step){var yy=Math.round(y(t))+.5;
     s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(Math.abs(t)<1e-9?'#C9D1E6':'#E8ECF5')+'" stroke-width="1"/>'+
        '<text class="ax" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+esc(mfmtAx(t))+'</text>';}
+ if(gl){ var gp='', pen2=false;
+    gl.forEach(function(v,i){ if(!v){pen2=false;return;} var x0=i===0?L:x(i)-band/2, x1=i===n-1?W-R:x(i)+band/2;
+      gp+=(pen2?'L':'M')+x0.toFixed(1)+' '+y(v).toFixed(1)+'L'+x1.toFixed(1)+' '+y(v).toFixed(1); pen2=true; });
+    var gLast=gl[n-1]||gl.filter(function(v){return v;}).slice(-1)[0];
+    s+='<path d="'+gp+'" fill="none" stroke="#2E6B4F" stroke-width="1.5" stroke-dasharray="6 4" opacity=".8"/>'+
+      '<text class="ax" x="'+(W-R)+'" y="'+(y(gLast)-6)+'" text-anchor="end" style="fill:#2E6B4F;font-weight:600">Ziel '+esc(mfmtAx(gLast))+'</text>'; }
   s+='<line id="hov" x1="0" x2="0" y1="'+T+'" y2="'+(T+ph)+'" stroke="#9FB3E3" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
   vis.forEach(function(se){
     var path='', pen=false, dash='';
@@ -1480,6 +1553,10 @@ function drawStats(){
         var k2=document.createElement('i'); k2.style.background='transparent'; r2.appendChild(k2);
         var n2=document.createElement('span'); n2.textContent='erwartet (mit Offenem)'; r2.appendChild(n2);
         var v2=document.createElement('b'); v2.textContent=money(rv.exp); r2.appendChild(v2); tip.appendChild(r2); }});
+    if(gl&&gl[i]&&vis[0]){ var se0=vis[0], val=se0.runv[i]?se0.runv[i].exp:se0.vals[i], r3=document.createElement('div'); r3.className='tr'; r3.style.fontSize='12px';
+      var k3=document.createElement('i'); k3.style.background='#2E6B4F'; k3.style.height='2px'; r3.appendChild(k3);
+      var n3=document.createElement('span'); n3.textContent='Ziel '+money(gl[i]); r3.appendChild(n3);
+      var v3=document.createElement('b'); v3.textContent=val!=null?num(val/gl[i]*100,0)+' %':'–'; r3.appendChild(v3); tip.appendChild(r3); }
     tip.classList.add('on');
     var sc=box.clientWidth/W, cx=x(i)*sc, tw=tip.offsetWidth;
     var left=cx+14; if(left+tw>box.clientWidth) left=cx-14-tw; if(left<0) left=4;
@@ -2170,12 +2247,13 @@ document.getElementById('confirmOk').addEventListener('click',function(){closeDl
 // Einstellungen
 var dSet=document.getElementById('dlgSettings');
 function openSettings(){
-  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays; 
+  document.getElementById('setCur').value=S.currency; document.getElementById('setSoon').value=S.soonDays; document.getElementById('setGoal').value=goalFor(ymOf(today()))||'';
   document.getElementById('lastBackup').textContent=S.lastBackup?'Letzte Sicherung: '+fmtDate(S.lastBackup.slice(0,10)):'Noch keine Sicherung heruntergeladen.';
   openDlg(dSet);
 }
 document.getElementById('btnSettings').addEventListener('click',openSettings);
 document.getElementById('setCur').addEventListener('change',function(e){S.currency=e.target.value;save();render();});
+document.getElementById('setGoal').addEventListener('change',function(e){var v=Math.max(0,Math.round(+e.target.value||0)); e.target.value=v||''; setGoal(v); save(); render();});
 document.getElementById('setSoon').addEventListener('change',function(e){var v=Math.max(1,Math.min(31,+e.target.value||7));e.target.value=v;S.soonDays=v;save();render();});
 function exportData(){
   S.lastBackup=new Date().toISOString(); save();
@@ -2262,6 +2340,7 @@ app.addEventListener('click',function(e){
   else if(a==='ittoggle'){S.showItalki=S.showItalki===false; save(); render(); toast(S.showItalki?'italki wird mitgezählt':'italki ausgeblendet');}
   else if(a==='itset'){S.showItalki=b.dataset.v==='1'; save(); render();}
   else if(a==='svtable'){SV.table=!SV.table; render();}
+  else if(a==='goal'){openSettings(); setTimeout(function(){var g=document.getElementById('setGoal'); g.focus(); g.select();},80);}
     else if(a==='filter'){stFilter=b.dataset.f; render();}
   else if(a==='groups') openGroups();
   else if(a==='abs') openAbs();
