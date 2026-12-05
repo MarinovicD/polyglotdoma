@@ -843,7 +843,7 @@ function receivedIn(ym){
 function currentGroups(st){var t=today(); return (S.groups||[]).filter(function(g){return g.members.some(function(m){return m.sid===st.id&&memActiveOn(m,t);});});}
 function monthStats(ym){
   var r={rev:0,paid:0,open:0,lessons:0,minutes:0,payers:0,langs:{},per:[]};
-  var sc=settledIn(ym);
+  var sc=settledIn(ym,true);
   S.students.forEach(function(st){
     var its=monthItems(st,ym), cr=sc.filter(function(x){return x.st===st;}); if(!its.length && !cr.length) return;
     var s={st:st,rev:0,paid:0,lessons:0,minutes:0,credit:0};
@@ -909,7 +909,7 @@ function waiveItem(st,item,on){
    S.absences=[{id,from,to,note,entries:[{sid,lang,lessons,amount,settled:{date,how}}]}]
    Jede Zeile ist eine Gutschrift für einen Schüler in einer Sprache. Sie wird NICHT automatisch verrechnet:
    Sie bleibt offen, bis der Gründer sie abhakt – how: 'reduziert' (Schüler hat weniger gezahlt) oder 'erstattet' (Geld zurückgeschickt).
-   Erledigte Gutschriften mindern den Umsatz im Monat, in dem sie abgehakt wurden. */
+   Erledigte Gutschriften mindern den Umsatz im Monat des Ausfalls (settledIn(ym,true)). */
 var HOW={reduziert:'weniger gezahlt',erstattet:'zurückgezahlt'};
 function creditEntries(st){
   var out=[];
@@ -921,9 +921,11 @@ function openCreditSum(st){return Math.round(openCredits(st).reduce(function(s,x
 function openCreditMain(st){return toMain(openCreditSum(st),stCur(st),today());}
 function credTxt(st){var a=openCreditSum(st), c=stCur(st); return c!==S.currency?money(a,c)+' ('+money(openCreditMain(st))+')':money(a);}
 // erledigte Gutschriften eines Monats (für Umsatz und Statistik)
-function settledIn(ym){
+// Abgehakte Gutschriften eines Monats. byAbs: nach dem Monat des Ausfalls (Umsatz, Statistik – Wunsch des Gründers 5.12.:
+// die verlorene Stunde gehört in den Monat, in dem sie ausgefallen ist); sonst nach dem Tag des Abhakens (Geldfluss, Kachel „erledigt“).
+function settledIn(ym,byAbs){
   var out=[];
-  (S.absences||[]).forEach(function(a){ a.entries.forEach(function(e){ if(e.settled && ymOf(e.settled.date)===ym){ var st=find(e.sid); if(st) out.push({st:st,e:e,amt:toMain(e.amount,stCur(st),e.settled.date)}); } }); });
+  (S.absences||[]).forEach(function(a){ a.entries.forEach(function(e){ if(e.settled && ymOf(byAbs?a.from:e.settled.date)===ym){ var st=find(e.sid); if(st) out.push({st:st,e:e,amt:toMain(e.amount,stCur(st),e.settled.date)}); } }); });
   return out;
 }
 function absLabel(a){return fmtDate(a.from).slice(0,6)+(a.to!==a.from?'–'+fmtDate(a.to):fmtDate(a.from).slice(6));}
@@ -1211,7 +1213,7 @@ function monthAgg(ym,basis){
     });
   });
   if(itOn()) itIn(ym).forEach(function(l){ var e=itEur(l), c=l.country||'Ohne Angabe'; r.tot+=e; r.langs[l.lang]=(r.langs[l.lang]||0)+e; r.countries[c]=(r.countries[c]||0)+e; r.studs[itId(l.name)]=c; });
-  settledIn(ym).forEach(function(x){ var a=x.amt, c=x.st.country||'Ohne Angabe';
+  settledIn(ym,true).forEach(function(x){ var a=x.amt, c=x.st.country||'Ohne Angabe';
     r.tot-=a; r.langs[x.e.lang]=(r.langs[x.e.lang]||0)-a; r.countries[c]=(r.countries[c]||0)-a; });
   return r;
 }
@@ -1242,8 +1244,8 @@ function monthDetail(ym,basis){
         add(d.lang,x.lang,rv,x.minutes,x.lessons); add(d.stud,st.id,rv,x.minutes,x.lessons); addC(i.cur,rv,x.minutes,x.lessons,rv*of); });
     });
   });
-  // abgehakte Gutschriften mindern den Umsatz im Monat des Abhakens
-  settledIn(ym).forEach(function(x){ var a=x.amt; d.tot.rev-=a; add(d.lang,x.e.lang,-a,0,0); add(d.stud,x.st.id,-a,0,0); addC(stCur(x.st),-a,0,0,-x.e.amount); });
+  // abgehakte Gutschriften mindern den Umsatz im Monat des Ausfalls
+  settledIn(ym,true).forEach(function(x){ var a=x.amt; d.tot.rev-=a; add(d.lang,x.e.lang,-a,0,0); add(d.stud,x.st.id,-a,0,0); addC(stCur(x.st),-a,0,0,-x.e.amount); });
   // Gruppenstunden nur einmal zählen
   var ga=groupAdjust(ym); d.tot.min+=ga.minutes; d.tot.les+=ga.lessons;
   for(var L in ga.langs) add(d.lang,L,0,ga.langs[L].minutes,ga.langs[L].lessons);
