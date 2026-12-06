@@ -106,6 +106,20 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .small{color:var(--soft);font-size:14px;margin:12px 0 0}
 @media(max-width:600px){.corner .lbl{display:none}.ibtn{padding:0 13px}.nav{justify-content:center}.route{order:-1;flex-basis:100%;max-width:none}}
 
+.fb{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:14px;color:var(--soft)}
+.fb button{min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--neb);background:var(--card);font-weight:600}
+.fb .ok{border-color:var(--kob);color:var(--kob)}.fb .no{border-color:var(--cor);color:#B5432C}
+.stage.ask{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:28px 12px}
+.ask .q{font-weight:700;font-size:18px;margin:0}
+.ask .big{font-size:120px;line-height:0;height:1em;display:flex;align-items:center}.ask .big svg{height:1em}
+.ask .nmb{margin:0;color:var(--soft)}
+.rate{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.rate button{min-height:48px;min-width:110px;padding:0 18px;border-radius:99px;border:0;font-weight:700;color:#fff}
+.rate .r1{background:var(--kob)}.rate .r2{background:var(--mid)}.rate .r3{background:var(--cor)}
+.skip{margin-top:6px;border:0;background:none;color:var(--soft);text-decoration:underline;font-size:14px;min-height:40px}
+.rt{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-start:3px;vertical-align:1px}
+.rt.r1{background:var(--kob)}.rt.r2{background:var(--mid)}.rt.r3{background:var(--cor)}
+.chip[aria-pressed=true] .rt{box-shadow:0 0 0 1.5px var(--bg)}
 /* Aufnahme-Modus (?aufnahme) */
 .rec-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:16px}
 .recbtn{min-height:56px;min-width:170px;padding:0 26px;border-radius:99px;border:0;background:var(--cor);color:#fff;font-weight:700;font-size:17px;display:inline-flex;gap:10px;align-items:center;justify-content:center}
@@ -151,6 +165,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
     <div class="pills"><button class="pill" id="always" aria-pressed="false">Umschrift immer zeigen</button></div>
   </div>
   <div id="practice"></div>
+  <p class="small" style="text-align:center">Alle 12 Wörter fragt dich die Seite, wie sicher du bei einem Buchstaben bist. Unsichere Buchstaben kommen dann öfter vor. Dein Fortschritt bleibt nur in diesem Browser auf diesem Gerät gespeichert.</p>
   <details>
     <summary>So liest du die Umschrift</summary>
     <div class="legend" id="legend"></div>
@@ -177,11 +192,28 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206i"></script>
+<script src="woerter.js?v=20261206j"></script>
 <script>
 {
-const D=window.LESEN, W=D.words, G=D.letters, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0;
-document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${D.glyphs.map((d,i)=>`<path id="pg${i}" d="${d}"/>`).join('')}</defs></svg>`);
+const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k,d){try{const v=localStorage.getItem('pd-lesen2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pd-lesen2-'+k,JSON.stringify(v))}catch(e){}}};
+const DAY=864e5, now=()=>Date.now();
+
+/* ---------- Daten (kompakt aus woerter.js / woerter-mehr.js) ---------- */
+const G=[], W=[], IDS=new Set();
+const quad=f=>{const o=[];for(let i=0;i<f.length;i+=4)o.push(f.slice(i,i+4));return o};
+const fold=t=>t.replace(/[ʿʾ-]/g,'').normalize('NFD').replace(/[^a-zA-Z]/g,'');
+function addGlyphs(list,off){document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${list.map((d,i)=>`<path id="pg${off+i}" d="${d}"/>`).join('')}</defs></svg>`)}
+function addData(d,core){
+  addGlyphs(d.glyphs,d.g0||0);
+  d.letters.forEach(l=>G.push({c:l[0],x:[l[1],l[2]],p:quad(l[3])}));
+  d.words.forEach(r=>{let id=fold(r[1]),n=2;const b=id;while(IDS.has(id))id=b+(n++);IDS.add(id);
+    W.push({a:r[0],t:r[1],d:r[2],r:r[3],set:[...r[4]],m:r[5],x:[r[6],r[7]],p:quad(r[8]),sep:r[9],id,k:core})});
+}
+addData(D,true);
+
 // Buchstabe, Name, DMG-Zeichen, Hinweis
 const L=[['ا','Alif','ā','langes a'],['ب','Bāʾ','b',''],['ت','Tāʾ','t',''],['ث','Ṯāʾ','ṯ','wie engl. think'],['ج','Ǧīm','ǧ','dsch'],['ح','Ḥāʾ','ḥ','scharf gehaucht'],['خ','Ḫāʾ','ḫ','ch wie in Bach'],['د','Dāl','d',''],['ذ','Ḏāl','ḏ','wie engl. this'],['ر','Rāʾ','r','gerollt'],['ز','Zāy','z','stimmhaftes s'],['س','Sīn','s','scharfes s'],['ش','Šīn','š','sch'],['ص','Ṣād','ṣ','dunkles s'],['ض','Ḍād','ḍ','dunkles d'],['ط','Ṭāʾ','ṭ','dunkles t'],['ظ','Ẓāʾ','ẓ','dunkles ḏ'],['ع','ʿAin','ʿ','gepresst aus der Kehle'],['غ','Ġain','ġ','Zäpfchen-r'],['ف','Fāʾ','f',''],['ق','Qāf','q','tief im Rachen'],['ك','Kāf','k',''],['ل','Lām','l',''],['م','Mīm','m',''],['ن','Nūn','n',''],['ه','Hāʾ','h','immer hörbar'],['و','Wāw','w / ū',''],['ي','Yāʾ','y / ī','y wie dt. j'],['ة','Tāʾ marbūṭa','t / a','am Wortende'],['ى','Alif maqṣūra','ā','am Wortende']];
 const DARK=new Set('خصضغطقظ'), NAME=Object.fromEntries(L.map(x=>[x[0],x[1]]));
@@ -189,59 +221,101 @@ const S=[['fatha','Fatḥa'],['kasra','Kasra'],['damma','Ḍamma'],['sukun','Suk
 const SNAME=Object.fromEntries(S);
 const LET=L.filter(x=>D.used.includes(x[0]));
 const NM=c=>NAME[c]||(c==='ٱ'?'Alif waṣl':c==='أ'||c==='إ'?'Alif + Hamza':c==='ء'?'Hamza':c==='ؤ'?'Wāw + Hamza':c==='ئ'?'Hamza':c==='آ'?'Alif + Madda':'');
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{const v=localStorage.getItem('pd-lesen2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pd-lesen2-'+k,JSON.stringify(v))}catch(e){}}};
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const svg=(x,p,label,y0=Y0,yh=YH)=>{const pad=15,x0=x[0]-pad,w=x[1]-x[0]+2*pad;
   return `<svg viewBox="${x0} ${y0} ${w} ${yh}" style="width:${(w/yh).toFixed(3)}em" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${p.map(([g,x,y,c])=>`<use href="#pg${g}" x="${x}" y="${y}" class="${'ndv'[c]}"/>`).join('')}</svg>`};
+const chipSvg=k=>svg(C[k].x,C[k].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0);
 const wordSvg=w=>svg(w.x,w.p,w.a);
 const refLink=r=>{const [s,v]=r.split(':');return `<a href="https://quran.com/${s}/${v}" target="_blank" rel="noopener">Sure ${s}, Vers ${v}</a>`};
 
 let AUDIO=new Set();
-fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{AUDIO=new Set(a);if(!REC)renderCard()}).catch(()=>{});
+fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{AUDIO=new Set(a);if(!REC&&mode==='word')renderCard()}).catch(()=>{});
 
-/* ---------- Üben ---------- */
+/* ---------- Auswahl ---------- */
 let sel=new Set(store.get('sel',['ب','ت','ن','ي','ا','ل','د','ر','م']));
 let sgs=new Set(store.get('sg',['fatha','kasra','damma','sukun','tanwin']));
-const fits=(w,s=sel,g=sgs)=>w.set.every(c=>s.has(c))&&w.sg.every(c=>g.has(c));
-let always=store.get('always',false), list=[], idx=0, shown=false, split=false;
-function renderGrid(){$('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${svg(C[g].x,C[g].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><span class="n">${n}</span></button>`).join('');
-  $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${svg(C[k].x,C[k].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><span class="n">${n}</span></button>`).join('')}
-function rebuild(){
-  store.set('sel',[...sel]);store.set('sg',[...sgs]);
-  list=shuffle(W.filter(w=>fits(w)));idx=0;shown=false;split=false;
-  const n=list.length;
-  $('count').innerHTML=sel.size?`<b>${n}</b> ${n===1?'Wort passt':'Wörter passen'} zu deinen ${sel.size} Buchstaben und ${sgs.size} Zeichen.`:'Noch keine Buchstaben gewählt.';
-  renderCard();
+const maskOf=set=>[...set].reduce((m,k)=>m|(1<<SIG.indexOf(k)),0);
+let selMask=maskOf(sgs);
+const fits=(w,s=sel,m=selMask)=>(w.m&~m)===0&&w.set.every(c=>s.has(c));
+let always=store.get('always',false), pool=[], mode='word', cur=null, hist=[], hpos=-1, shown=false, split=false;
+let since=store.get('since',0), askG=null;
+const EVERY=12;
+
+/* ---------- Gewichtung: Einschätzung des Schülers + richtig/nicht ganz gelesen ---------- */
+const RATE=store.get('rate',{}), READ=store.get('read',{});
+function lw(g){   // Gewicht eines Buchstaben: unsicher 3, mittel 2, sicher 1 – verblasst über ca. zwei Wochen zur Mitte
+  let w=2;const r=RATE[g];if(r)w=2+(r.v-2)*Math.exp(-(now()-r.t)/(14*DAY));
+  const d=READ[g];if(d)w*=1+d.bad/(d.ok+d.bad+2);
+  return w}
+const ww=w=>{const a=w.set.filter(c=>c!=='ا');const m=(a.length?a:w.set).reduce((s,c)=>s+lw(c),0)/(a.length||w.set.length||1);return m*m};
+function pickWord(){
+  if(!pool.length)return null;
+  const recent=new Set(hist.slice(-Math.min(25,Math.floor(pool.length/2))).map(w=>w.id));
+  const c=pool.filter(w=>!recent.has(w.id));const cand=c.length?c:pool;
+  let tot=0;const ws=cand.map(w=>tot+=ww(w));const r=Math.random()*tot;
+  return cand[ws.findIndex(x=>x>=r)]||cand[cand.length-1]}
+function pickAsk(){   // am längsten nicht eingeschätzte Buchstaben zuerst, unsichere bevorzugt
+  const gs=[...sel].filter(g=>C[g]);if(!gs.length)return null;
+  const sc=g=>{const r=RATE[g];return (r?(now()-r.t)/DAY+(r.v===3?2:0):1000)+Math.random()};
+  return gs.sort((a,b)=>sc(b)-sc(a))[0]}
+
+function renderGrid(){
+  const lab=g=>{const r=RATE[g];return r&&now()-r.t<30*DAY?` <span class="rt r${r.v}" title="${['','sicher','mittel','unsicher'][r.v]}"></span>`:''};
+  $('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${chipSvg(g)}</span><span class="n">${n}${lab(g)}</span></button>`).join('');
+  $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${chipSvg(k)}</span><span class="n">${n}</span></button>`).join('')}
+let loading=true;
+function countText(){const n=pool.length;
+  $('count').innerHTML=sel.size?`<b>${n}</b> ${n===1?'Wort passt':'Wörter passen'} zu deinen ${sel.size} Buchstaben und ${sgs.size} Zeichen.${loading?' <span class="small">Weitere Wörter werden geladen …</span>':''}`:'Noch keine Buchstaben gewählt.'}
+function rebuild(keep){
+  store.set('sel',[...sel]);store.set('sg',[...sgs]);selMask=maskOf(sgs);
+  pool=W.filter(w=>fits(w));countText();
+  if(keep&&cur&&mode==='word'&&fits(cur))return;
+  hist=[];hpos=-1;nextWord();
 }
 function suggestions(){const a=LET.map(x=>x[0]).filter(g=>!sel.has(g)).map(g=>['l',g,W.filter(w=>fits(w,new Set(sel).add(g))).length]);
-  const b=S.map(x=>x[0]).filter(k=>!sgs.has(k)).map(k=>['s',k,W.filter(w=>fits(w,sel,new Set(sgs).add(k))).length]);
+  const b=S.map(x=>x[0]).filter(k=>!sgs.has(k)).map(k=>['s',k,W.filter(w=>fits(w,sel,selMask|(1<<SIG.indexOf(k)))).length]);
   return [...a,...b].filter(x=>x[2]>0).sort((x,y)=>y[2]-x[2]).slice(0,4)}
-function routeDots(){
-  const n=list.length,max=14,start=Math.max(0,Math.min(idx-6,n-max)),end=Math.min(n,start+max);let h=start>0?'<i class="more">…</i>':'';
-  for(let i=start;i<end;i++)h+=`<i class="${i<idx?'done':i===idx?'now':''}"></i>`;
-  return h+(end<n?'<i class="more">…</i>':'')+'<i class="sun"></i>';
-}
+function routeDots(){let h='';for(let i=0;i<EVERY;i++)h+=`<i class="${i<since?'done':i===since?'now':''}"></i>`;return h+'<i class="sun" title="Kurze Rückfrage"></i>'}
+
+function nextWord(){
+  if(hpos<hist.length-1){cur=hist[++hpos]}
+  else{
+    if(since>=EVERY&&(askG=pickAsk())){mode='ask';renderCard();return}
+    cur=pickWord();if(cur){hist.push(cur);if(hist.length>60)hist.shift();hpos=hist.length-1}
+  }
+  mode='word';shown=false;split=false;renderCard()}
+function count(){since++;store.set('since',since)}
+
 function renderCard(){
   const p=$('practice');
-  if(!list.length){const s=suggestions();
+  if(mode==='ask'){const g=askG;
+    p.innerHTML=`<div class="stage ask"><p class="q">Wie sicher bist du dir bei diesem Buchstaben?</p>
+      <div class="big">${chipSvg(g)}</div><p class="nmb">${NAME[g]}</p>
+      <div class="rate"><button data-rate="1" class="r1">Sicher</button><button data-rate="2" class="r2">Mittel</button><button data-rate="3" class="r3">Unsicher</button></div>
+      <button class="skip" id="skip">Überspringen</button></div>
+      <div class="nav"><div class="route">${routeDots()}</div></div>`;return}
+  if(!cur){const s=suggestions();
     p.innerHTML=`<div class="stage"><div class="empty"><p>${sel.size?'Mit diesen Buchstaben gibt es noch kein Wort.':'Wähle oben ein paar Buchstaben.'}${s.length?' Nimm zum Beispiel dazu:':''}</p><div class="sug">${s.map(([t,g,c])=>`<button data-add="${t}${g}">${t==='l'?`<span class="ar">${g}</span>${NAME[g]}`:SNAME[g]} · +${c} ${c===1?'Wort':'Wörter'}</button>`).join('')}</div></div></div>`;return}
-  const w=list[idx],open=shown||always,hasAudio=AUDIO.has(w.id);
+  const w=cur,open=shown||always,hasAudio=AUDIO.has(w.id);
   p.innerHTML=`<div class="stage" id="stage">
     <div class="corner r"><button class="ibtn" id="split" aria-pressed="${split}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h5M15 12h5M9 8l-3 4 3 4M15 8l3 4-3 4"/></svg><span class="lbl">Buchstaben trennen</span></button></div>
     ${hasAudio?`<div class="corner l"><button class="ibtn" id="play" aria-label="Anhören"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Anhören</span></button></div>`:''}
     <div class="word${split?' off':''}" id="word">${wordSvg(w)}</div>
-    <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(c=>`<span class="cl">${svg(G[c].x,G[c].p)}<span class="nm">${NM(c[0])}</span></span>`).join('')}</div>
+    <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(i=>`<span class="cl">${svg(G[i].x,G[i].p)}<span class="nm">${NM(G[i].c)}</span></span>`).join('')}</div>
     <div class="hint" id="hint"></div>
   </div>
   <div class="answer">${open?`<div class="tr">${esc(w.t)}</div><div class="mean">${esc(w.d)}</div><div class="ref">im Koran z. B. ${refLink(w.r)}</div>`:`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
+  ${open&&!w.done?`<div class="fb"><span>Wie lief es?</span><button data-fb="1" class="ok">Richtig gelesen</button><button data-fb="0" class="no">Nicht ganz</button></div>`:''}
   <div class="nav">
-    <div class="pills"><button class="pill" id="prev" ${idx?'':'disabled'}>← Zurück</button></div>
-    <div class="route" aria-label="Wort ${idx+1} von ${list.length}">${routeDots()}</div>
-    <button class="go" id="next">${idx<list.length-1?'Nächstes Wort':'Neu mischen'}</button>
+    <div class="pills"><button class="pill" id="prev" ${hpos>0?'':'disabled'}>← Zurück</button></div>
+    <div class="route" aria-label="Noch ${Math.max(0,EVERY-since)} Wörter bis zur nächsten Rückfrage">${routeDots()}</div>
+    <button class="go" id="next">Nächstes Wort</button>
   </div>`;
 }
+function feedback(ok){
+  const w=cur;if(!w||w.done)return;w.done=true;
+  for(const g of w.set){const d=READ[g]||{ok:0,bad:0};d.ok*=.95;d.bad*=.95;ok?d.ok++:d.bad++;READ[g]=d}
+  store.set('read',READ);count();nextWord()}
+function rate(v){RATE[askG]={v,t:now()};store.set('rate',RATE);since=0;store.set('since',0);renderGrid();mode='word';nextWord()}
 function toggleSplit(){
   const word=$('word'),sep=$('sep');if(!word)return;
   split=!split;$('split').setAttribute('aria-pressed',split);sep.setAttribute('aria-hidden',!split);
@@ -259,23 +333,24 @@ function toggleSplit(){
   }
 }
 let player;
-function play(){const w=list[idx];player&&player.pause();player=new Audio('audio/'+w.id+'.mp3');player.play().catch(()=>{$('hint').textContent='Die Aufnahme konnte nicht abgespielt werden.'})}
+function play(){const w=cur;player&&player.pause();player=new Audio('audio/'+w.id+'.mp3');player.play().catch(()=>{$('hint').textContent='Die Aufnahme konnte nicht abgespielt werden.'})}
 
-/* ---------- Aufnahme-Modus (nur über ?aufnahme) ---------- */
+/* ---------- Aufnahme-Modus (nur über ?aufnahme, nur Grundwortschatz) ---------- */
 const REC=new URLSearchParams(location.search).has('aufnahme');
+const RW=W.filter(w=>w.k);
 let ri=0,recs={},mr=null,stream=null,timer=null,recPlayer=null;
 const MIME=(window.MediaRecorder&&['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m)))||'';
 const EXT=MIME.startsWith('audio/mp4')?'m4a':'webm';
 const db=new Promise((res,rej)=>{if(!REC)return;const o=indexedDB.open('pd-aufnahmen',1);o.onupgradeneeded=()=>o.result.createObjectStore('a');o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
-const tx=(mode,fn)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction('a',mode),s=t.objectStore('a'),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const tx=(md,fn)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction('a',md),s=t.objectStore('a'),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
 async function loadRecs(){const keys=await tx('readonly',s=>s.getAllKeys());const vals=await tx('readonly',s=>s.getAll());recs={};keys.forEach((k,i)=>recs[k]=vals[i])}
 function renderRec(){
-  const w=W[ri];
+  const w=RW[ri];
   $('recword').innerHTML=wordSvg(w);$('rectr').textContent=w.t;$('recmean').textContent=w.d;
   $('rplay').disabled=!recs[w.id];
-  const n=Object.keys(recs).length;
-  $('wlsum').textContent=`Alle Wörter · ${n} von ${W.length} aufgenommen`;
-  $('wl').innerHTML=W.map((x,i)=>`<button data-ri="${i}" class="${recs[x.id]?'ok':''}${i===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
+  const n=RW.filter(x=>recs[x.id]).length;
+  $('wlsum').textContent=`Alle Wörter · ${n} von ${RW.length} aufgenommen`;
+  $('wl').innerHTML=RW.map((x,i)=>`<button data-ri="${i}" class="${recs[x.id]?'ok':''}${i===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
   $('rstatus').textContent=recs[w.id]?'Aufgenommen ✓ – du kannst es jederzeit neu aufnehmen.':'Noch keine Aufnahme.';
 }
 async function toggleRec(){
@@ -284,7 +359,7 @@ async function toggleRec(){
   if(!window.MediaRecorder){$('rstatus').textContent='Dieser Browser kann nicht aufnehmen.';return}
   try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}})}
   catch(e){$('rstatus').textContent='Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben.';return}
-  const w=W[ri],chunks=[];
+  const w=RW[ri],chunks=[];
   mr=new MediaRecorder(stream,MIME?{mimeType:MIME}:{});
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mr.onstop=async()=>{clearTimeout(timer);btn.classList.remove('on');btn.lastElementChild.textContent='Aufnehmen';
@@ -292,13 +367,13 @@ async function toggleRec(){
   mr.start();btn.classList.add('on');btn.lastElementChild.textContent='Stopp';$('rstatus').textContent='Aufnahme läuft …';
   timer=setTimeout(()=>mr.state==='recording'&&mr.stop(),8000);
 }
-function playRec(){const b=recs[W[ri].id];if(!b)return;recPlayer&&recPlayer.pause();recPlayer=new Audio(URL.createObjectURL(b));recPlayer.play().catch(()=>{})}
-function nextMissing(){for(let k=1;k<=W.length;k++){const j=(ri+k)%W.length;if(!recs[W[j].id]){ri=j;return renderRec()}}ri=(ri+1)%W.length;renderRec()}
+function playRec(){const b=recs[RW[ri].id];if(!b)return;recPlayer&&recPlayer.pause();recPlayer=new Audio(URL.createObjectURL(b));recPlayer.play().catch(()=>{})}
+function nextMissing(){for(let k=1;k<=RW.length;k++){const j=(ri+k)%RW.length;if(!recs[RW[j].id]){ri=j;return renderRec()}}ri=(ri+1)%RW.length;renderRec()}
 // ZIP ohne Komprimierung, ohne fremde Bibliothek
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 async function makeZip(){
-  const files=[];for(const w of W)if(recs[w.id]){const b=recs[w.id],ext=b.type.includes('mp4')?'m4a':(b.type.includes('webm')?'webm':EXT);files.push([w.id+'.'+ext,new Uint8Array(await b.arrayBuffer())])}
+  const files=[];for(const w of RW)if(recs[w.id]){const b=recs[w.id],ext=b.type.includes('mp4')?'m4a':(b.type.includes('webm')?'webm':EXT);files.push([w.id+'.'+ext,new Uint8Array(await b.arrayBuffer())])}
   if(!files.length){$('rstatus').textContent='Noch keine Aufnahmen.';return}
   const parts=[],central=[];let off=0;const enc=new TextEncoder();
   for(const [name,data] of files){const nm=enc.encode(name),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
@@ -316,10 +391,12 @@ let wipeArmed=false;
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.g){const g=t.dataset.g;sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild();return}
-  if(t.dataset.s){const k=t.dataset.s;sgs.has(k)?sgs.delete(k):sgs.add(k);t.setAttribute('aria-pressed',sgs.has(k));rebuild();return}
+  if(t.dataset.g){const g=t.dataset.g;sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild(true);return}
+  if(t.dataset.s){const k=t.dataset.s;sgs.has(k)?sgs.delete(k):sgs.add(k);t.setAttribute('aria-pressed',sgs.has(k));rebuild(true);return}
   if(t.dataset.add){const v=t.dataset.add;(v[0]==='l'?sel:sgs).add(v.slice(1));renderGrid();rebuild();return}
   if(t.dataset.ri){ri=+t.dataset.ri;renderRec();return}
+  if(t.dataset.rate){rate(+t.dataset.rate);return}
+  if(t.dataset.fb){feedback(t.dataset.fb==='1');return}
   switch(t.id){
     case'all':sel=new Set(LET.map(x=>x[0]));sgs=new Set(S.map(x=>x[0]));renderGrid();rebuild();break;
     case'none':sel=new Set();sgs=new Set();renderGrid();rebuild();break;
@@ -327,11 +404,12 @@ document.addEventListener('click',e=>{
     case'reveal':shown=true;renderCard();break;
     case'split':toggleSplit();break;
     case'play':play();break;
-    case'prev':if(idx>0){idx--;shown=false;split=false;renderCard()}break;
-    case'next':if(idx<list.length-1)idx++;else{shuffle(list);idx=0}shown=false;split=false;renderCard();break;
+    case'skip':since=0;store.set('since',0);mode='word';nextWord();break;
+    case'prev':if(hpos>0){cur=hist[--hpos];mode='word';shown=false;split=false;renderCard()}break;
+    case'next':if(cur&&!cur.done&&hpos===hist.length-1)count();nextWord();break;
     case'rec':toggleRec();break;
     case'rplay':playRec();break;
-    case'rprev':ri=(ri-1+W.length)%W.length;renderRec();break;
+    case'rprev':ri=(ri-1+RW.length)%RW.length;renderRec();break;
     case'rnext':nextMissing();break;
     case'zip':makeZip();break;
     case'wipe':if(!wipeArmed){wipeArmed=true;t.textContent='Wirklich alle löschen?';setTimeout(()=>{wipeArmed=false;t.textContent='Alle löschen'},4000)}else{wipeArmed=false;t.textContent='Alle löschen';tx('readwrite',s=>s.clear()).then(()=>{recs={};renderRec()})}break;
@@ -340,21 +418,28 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,summary'))return;
   if(REC){if(e.key===' '){e.preventDefault();toggleRec()}else if(e.key==='ArrowRight'){$('rnext').click()}else if(e.key==='ArrowLeft'){$('rprev').click()}return}
-  if(!list.length)return;
+  if(mode!=='word'||!cur)return;
   if(e.key==='ArrowRight'||e.key==='Enter'){if(e.target.closest('button')&&e.key==='Enter')return;$('next').click()}
   else if(e.key==='ArrowLeft'){$('prev').click()}
   else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();shown||always?toggleSplit():$('reveal').click()}
 });
 
-$('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${svg(C[g].x,C[g].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
+$('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${chipSvg(g)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
 if(REC){
+  loading=false;
   ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';
-  loadRecs().then(()=>{const first=W.findIndex(w=>!recs[w.id]);ri=first<0?0:first;renderRec()}).catch(()=>{$('rstatus').textContent='Speicher nicht verfügbar (privater Modus?).';renderRec()});
+  loadRecs().then(()=>{const first=RW.findIndex(w=>!recs[w.id]);ri=first<0?0:first;renderRec()}).catch(()=>{$('rstatus').textContent='Speicher nicht verfügbar (privater Modus?).';renderRec()});
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
+  // weitere Wörter im Hintergrund nachladen
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206j';
+  sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
+  sc.onerror=()=>{loading=false;countText()};
+  document.body.appendChild(sc);
 }
 }
 </script>
+
 </body>
 </html>

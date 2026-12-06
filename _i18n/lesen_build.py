@@ -128,21 +128,34 @@ def glyph(text, heavy=frozenset(), single=False):
     p, b = paths(gl); track(b)
     return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 
-words, ids, G = [], set(), {}
+# Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift (zuerst, damit ihre Glyphen in der ersten Datei liegen)
+CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
+for k, s_ in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٞ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'مَٰ'}.items():
+    CHIPS[k] = glyph(s_, single=True)
+# Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
+p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
+CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3])], 'p': p_}
+SIGNS = ['fatha', 'kasra', 'damma', 'sukun', 'shadda', 'tanwin', 'hamza', 'wasl', 'madda', 'alif']
+
+def flat(p): return [v for q in p for v in q]
+words, G, GK = {'k': [], '': []}, [], {}
+used, used_s = set(), set()
 for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8'):
     if not line.strip() or line.startswith('#'): continue
-    a, t, d, ref = line.rstrip('\n').split('\t')
+    a, t, d, ref, kern = line.rstrip('\n').split('\t')
     # Tanwīn einheitlich wie im Anfängerunterricht (Wunsch des Gründers): Ḍammatān als zwei Ḍammas nebeneinander,
     # Fatḥatān/Kasratān übereinander – keine Tajwīd-Varianten
     a = a.replace('\u064C', '\u065E').replace('\u0657', '\u064B').replace('\u0656', '\u064D')
     hr = heavy_r(a)
     w = glyph(a, hr)
-    # einzelne Buchstaben: Grundbuchstabe + seine Zeichen; dunkles Rāʾ bekommt eigenen Schlüssel mit *
+    # einzelne Buchstaben: Grundbuchstabe + seine Zeichen; dunkles Rāʾ bekommt eigenen Eintrag
     seps = []
     for m in CL.finditer(a):
         c = m.group(0); key = c + '*' if m.start() in hr else c
-        if key not in G: G[key] = glyph(c, frozenset({0}) if key.endswith('*') else frozenset(), True)
-        seps.append(key)
+        if key not in GK:
+            GK[key] = len(G); g = glyph(c, frozenset({0}) if key.endswith('*') else frozenset(), True)
+            G.append([c[0], g['x'][0], g['x'][1], flat(g['p'])])
+        seps.append(GK[key])
     letters, signs = set(), set()
     for ch in unicodedata.normalize('NFC', a):
         if ch in SIGN: signs.add(SIGN[ch])
@@ -152,23 +165,19 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
             if ch == 'آ': signs.add('madda')
         elif not MARKS.match(ch) and ch not in SIGN:
             letters.add(ch)
-    i = fold(t); n = 2
-    while i in ids: i = fold(t) + str(n); n += 1
-    ids.add(i)
-    words.append({'id': i, 'a': a, 't': t, 'd': d, 'r': ref, 'set': sorted(letters), 'sg': sorted(signs), 'x': w['x'], 'p': w['p'], 'sep': seps})
+    used |= letters; used_s |= signs
+    mask = sum(1 << SIGNS.index(x) for x in signs)
+    # kompakt: [Wort, Umschrift, Bedeutung, Stelle, Buchstaben, Zeichen-Bitmaske, x0, x1, Glyphen (je 4 Zahlen), getrennte Buchstaben]
+    words[kern].append([a, t, d, ref, ''.join(sorted(letters)), mask, w['x'][0], w['x'][1], flat(w['p']), seps])
+    if kern == 'k': n_gly, n_g = len(GLY), len(G)
 
-# Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift
-CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
-for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٞ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'مَٰ'}.items():
-    CHIPS[k] = glyph(s, single=True)
-# Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
-p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
-CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3])], 'p': p_}
-used = {c for w in words for c in w['set']}
-used_s = {c for w in words for c in w['sg']}
-meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12}
-out = os.path.join(ROOT, 'arabisch/lesen/woerter.js')
-with open(out, 'w', encoding='utf8') as f:
-    f.write('// erzeugt von _i18n/lesen_build.py – nicht von Hand ändern\n')
-    f.write('window.LESEN=' + json.dumps({'meta': meta, 'glyphs': GLY, 'words': words, 'letters': G, 'chips': CHIPS, 'used': sorted(used), 'usedS': sorted(used_s)}, ensure_ascii=False, separators=(',', ':')) + ';\n')
-print(len(words), 'Wörter', meta, os.path.getsize(out) // 1024, 'KB; Buchstaben:', ''.join(sorted(used)))
+meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12, 'signs': SIGNS}
+J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
+for name, data in (('woerter.js', {'meta': meta, 'chips': CHIPS, 'used': sorted(used), 'usedS': sorted(used_s), 'glyphs': GLY[:n_gly], 'letters': G[:n_g], 'words': words['k']}),
+                   ('woerter-mehr.js', {'glyphs': GLY[n_gly:], 'g0': n_gly, 'letters': G[n_g:], 'l0': n_g, 'words': words['']})):
+    out = os.path.join(ROOT, 'arabisch/lesen', name)
+    with open(out, 'w', encoding='utf8') as f:
+        f.write('// erzeugt von _i18n/lesen_build.py – nicht von Hand ändern\n')
+        f.write(('window.LESEN=' if name == 'woerter.js' else 'window.LESEN_MEHR=') + J(data) + ';\n')
+    print(name, len(data['words']), 'Wörter', os.path.getsize(out) // 1024, 'KB')
+print(meta, 'Buchstaben:', ''.join(sorted(used)), 'Zeichen:', sorted(used_s))
