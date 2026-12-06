@@ -155,11 +155,21 @@ CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3
 SIGNS = ['fatha', 'kasra', 'damma', 'sukun', 'shadda', 'tanwin', 'hamza', 'wasl', 'madda', 'alif']
 
 def flat(p): return [v for q in p for v in q]
+# vom Gründer geprüfte Bedeutungen (nur diese sehen die Schüler): Wort wie im Vers \t Bedeutung
+GEPRUEFT = {}
+_gp = os.path.join(ROOT, '_i18n/lesen_geprueft.tsv')
+if os.path.exists(_gp):
+    for l in open(_gp, encoding='utf8'):
+        if l.strip() and not l.startswith('#'):
+            k_, v_ = l.rstrip('\n').split('\t')[:2]; GEPRUEFT[k_] = v_
 words, G, GK = {'k': [], '': []}, [], {}
 used, used_s = set(), set()
 for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8'):
     if not line.strip() or line.startswith('#'): continue
     a, t, d, ref, kern = line.rstrip('\n').split('\t')
+    a0 = a
+    ok = 1 if a in GEPRUEFT else 0
+    if ok: d = GEPRUEFT[a]
     # Tanwīn einheitlich wie im Anfängerunterricht (Wunsch des Gründers): Ḍammatān als zwei Ḍammas nebeneinander,
     # Fatḥatān/Kasratān übereinander – keine Tajwīd-Varianten
     a = a.replace('\u064C', '\u065E').replace('\u0657', '\u064B').replace('\u0656', '\u064D')
@@ -184,8 +194,8 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
             letters.add(ch)
     used |= letters; used_s |= signs
     mask = sum(1 << SIGNS.index(x) for x in signs)
-    # kompakt: [Wort, Umschrift, Bedeutung, Stelle, Buchstaben, Zeichen-Bitmaske, x0, x1, Glyphen (je 4 Zahlen), getrennte Buchstaben]
-    words[kern].append([a, t, d, ref, ''.join(sorted(letters)), mask, w['x'][0], w['x'][1], flat(w['p']), seps])
+    # kompakt: [Wort, Umschrift, Bedeutung, Stelle, Buchstaben, Zeichen-Bitmaske, x0, x1, Glyphen (je 4 Zahlen), getrennte Buchstaben, geprüft, Wort wie in der TSV]
+    words[kern].append([a, t, d, ref, ''.join(sorted(letters)), mask, w['x'][0], w['x'][1], flat(w['p']), seps, ok, a0])
     if kern == 'k': n_gly, n_g = len(GLY), len(G)
 
 meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12, 'signs': SIGNS}

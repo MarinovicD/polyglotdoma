@@ -126,6 +126,18 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .rt.r1{background:var(--kob)}.rt.r2{background:var(--mid)}.rt.r3{background:var(--cor)}
 .chip[aria-pressed=true] .rt{box-shadow:0 0 0 1.5px var(--bg)}
 /* Aufnahme-Modus (?aufnahme) */
+.filt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 14px;font-size:14px;color:var(--soft)}
+.filt .pill{min-height:36px}
+.rv{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
+.rvm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-size:18px}
+.rvst{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--neb)}
+.rvst.ok{background:var(--kob);color:#fff}.rvst.ed{background:var(--mes);color:var(--ink)}
+.rvb,.rvf{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.rvf input{min-height:44px;min-width:min(320px,80vw);padding:0 14px;border-radius:12px;border:1.5px solid var(--mid);font:inherit;font-size:16px}
+.pill.okb{border-color:var(--kob);color:var(--kob)}
+.wl button.rvd{position:relative}.wl button.rvd::after{content:"✓";position:absolute;top:1px;left:4px;font:700 11px 'Bricolage Grotesque',sans-serif;color:var(--kob)}
+.wlnav{display:flex;gap:8px;justify-content:center;margin-top:8px;font-size:14px;color:var(--soft);align-items:center}
+
 .rec-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:16px}
 .recbtn{min-height:56px;min-width:170px;padding:0 26px;border-radius:99px;border:0;background:var(--cor);color:#fff;font-weight:700;font-size:17px;display:inline-flex;gap:10px;align-items:center;justify-content:center}
 .recbtn i{width:12px;height:12px;border-radius:50%;background:#fff}
@@ -181,24 +193,33 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 
 <section class="box" id="recbox" hidden aria-labelledby="h-rec">
   <div class="boxhead">
-    <div><h2 id="h-rec">Aufnahme-Modus</h2><small id="recinfo">Sprich jedes Wort einmal ein. Die Aufnahmen bleiben in diesem Browser, bis du sie herunterlädst.</small></div>
-    <div class="pills"><button class="pill" id="zip">Alle herunterladen (ZIP)</button><button class="pill" id="wipe">Alle löschen</button></div>
+    <div><h2 id="h-rec">Aufnehmen und prüfen</h2><small id="recinfo">Sprich die Wörter ein und prüfe die Bedeutungen. Alles bleibt in diesem Browser, bis du es herunterlädst.</small></div>
+    <div class="pills"><button class="pill" id="zip">Alles herunterladen (ZIP)</button><button class="pill" id="tsv">Nur Bedeutungen</button><button class="pill" id="wipe">Aufnahmen löschen</button></div>
+  </div>
+  <div class="filt">
+    <span>Wörter:</span><button class="pill" data-scope="k" aria-pressed="true">Grundwortschatz</button><button class="pill" data-scope="all" aria-pressed="false">Alle</button>
+    <span>Zeigen:</span><button class="pill" data-show="all" aria-pressed="true">Alle</button><button class="pill" data-show="rv" aria-pressed="false">Ungeprüft</button><button class="pill" data-show="rec" aria-pressed="false">Ohne Aufnahme</button>
   </div>
   <div class="stage"><div class="word" id="recword"></div></div>
-  <div class="answer"><div class="tr" id="rectr"></div><div class="mean" id="recmean"></div></div>
+  <div class="answer"><div class="tr" id="rectr"></div><div class="ref" id="recref"></div></div>
+  <div class="rv" id="rv">
+    <div class="rvm"><span class="rvst" id="rvst"></span><span class="mean" id="recmean"></span></div>
+    <div class="rvb" id="rvb"><button class="pill okb" id="rvok">Stimmt ✓</button><button class="pill" id="rvedit">Bearbeiten</button></div>
+    <form class="rvf" id="rvf" hidden><input id="rvin" type="text" autocomplete="off" aria-label="Bedeutung"><button class="pill okb" type="submit">Speichern</button><button class="pill" type="button" id="rvcancel">Abbrechen</button></form>
+  </div>
   <div class="rec-bar">
     <button class="pill" id="rprev">← Zurück</button>
     <button class="recbtn" id="rec"><i></i><span>Aufnehmen</span></button>
     <button class="pill" id="rplay" disabled>Anhören</button>
-    <button class="pill" id="rnext">Nächstes fehlendes →</button>
+    <button class="pill" id="rnext">Weiter →</button>
   </div>
   <p class="status" id="rstatus"></p>
-  <details open><summary id="wlsum">Alle Wörter</summary><div class="wl" id="wl"></div></details>
+  <details open><summary id="wlsum">Wörter</summary><div class="wl" id="wl"></div><div class="wlnav" id="wlnav"></div></details>
 </section>
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206l"></script>
+<script src="woerter.js?v=20261206m"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -216,7 +237,7 @@ function addData(d,core){
   addGlyphs(d.glyphs,d.g0||0);
   d.letters.forEach(l=>G.push({c:l[0],x:[l[1],l[2]],p:quad(l[3])}));
   d.words.forEach(r=>{let id=fold(r[1]),n=2;const b=id;while(IDS.has(id))id=b+(n++);IDS.add(id);
-    W.push({a:r[0],t:r[1],d:r[2],r:r[3],set:[...r[4]],m:r[5],x:[r[6],r[7]],p:quad(r[8]),sep:r[9],id,k:core})});
+    W.push({a:r[0],t:r[1],d:r[2],r:r[3],set:[...r[4]],m:r[5],x:[r[6],r[7]],p:quad(r[8]),sep:r[9],ok:!!r[10],a0:r[11],id,k:core})});
 }
 addData(D,true);
 
@@ -294,7 +315,7 @@ function renderCard(){
     <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(i=>`<span class="cl">${svg(G[i].x,G[i].p)}<span class="nm">${NM(G[i].c)}</span></span>`).join('')}</div>
     <div class="hint" id="hint"></div>
   </div>
-  <div class="answer">${open?`<div class="tr">${esc(w.t)}</div><div class="mean">${esc(w.d)}</div><div class="ref">im Koran z. B. ${refLink(w.r)}</div>`:`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
+  <div class="answer">${open?`<div class="tr">${esc(w.t)}</div>${w.ok?`<div class="mean">${esc(w.d)}</div>`:''}<div class="ref">im Koran z. B. ${refLink(w.r)}</div>`:`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
   ${open&&!w.done?`<div class="fb"><span>Wie lief es?</span><button data-fb="1" class="ok">Richtig gelesen</button><button data-fb="0" class="no">Nicht ganz</button></div>`:''}
   <div class="nav">
     <div class="pills"><button class="pill" id="prev" ${hpos>0?'':'disabled'}>← Zurück</button></div>
@@ -324,27 +345,43 @@ function toggleSplit(){
 let player;
 function play(){const w=cur;player&&player.pause();player=new Audio('audio/'+w.id+'.mp3');player.play().catch(()=>{$('hint').textContent='Die Aufnahme konnte nicht abgespielt werden.'})}
 
-/* ---------- Aufnahme-Modus (nur über ?aufnahme, nur Grundwortschatz) ---------- */
+/* ---------- Aufnehmen und prüfen (nur über ?aufnahme) ---------- */
 const REC=new URLSearchParams(location.search).has('aufnahme');
-const RW=W.filter(w=>w.k);
-let ri=0,recs={},mr=null,stream=null,timer=null,recPlayer=null;
+let scope='k',show='all',RW=[],ri=0,recs={},mr=null,stream=null,timer=null,recPlayer=null,page=0;
+const PRUEF=store.get('pruef',{});   // Wort (a0) -> {s:'ok'|'ed', d:Bedeutung}
 const MIME=(window.MediaRecorder&&['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m)))||'';
 const EXT=MIME.startsWith('audio/mp4')?'m4a':'webm';
 const db=new Promise((res,rej)=>{if(!REC)return;const o=indexedDB.open('pd-aufnahmen',1);o.onupgradeneeded=()=>o.result.createObjectStore('a');o.onsuccess=()=>res(o.result);o.onerror=()=>rej(o.error)});
 const tx=(md,fn)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction('a',md),s=t.objectStore('a'),r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
 async function loadRecs(){const keys=await tx('readonly',s=>s.getAllKeys());const vals=await tx('readonly',s=>s.getAll());recs={};keys.forEach((k,i)=>recs[k]=vals[i])}
+const reviewed=w=>!!PRUEF[w.a0]||w.ok;
+const meaning=w=>PRUEF[w.a0]?PRUEF[w.a0].d:w.d;
+function filterRW(keep){
+  const cw=RW[ri];
+  RW=W.filter(w=>(scope==='all'||w.k)&&(show==='all'||(show==='rv'?!reviewed(w):!recs[w.id])||w===cw&&keep));
+  ri=Math.max(0,cw?RW.indexOf(cw):0);if(ri<0)ri=0;page=Math.floor(ri/200)}
 function renderRec(){
   const w=RW[ri];
-  $('recword').innerHTML=wordSvg(w);$('rectr').textContent=w.t;$('recmean').textContent=w.d;
+  if(!w){$('recword').innerHTML='';$('rectr').textContent='';$('recref').innerHTML='';$('recmean').textContent='';$('rvst').textContent='';$('rstatus').textContent='Keine Wörter für diesen Filter.';$('wl').innerHTML='';$('wlnav').innerHTML='';return}
+  $('recword').innerHTML=wordSvg(w);$('rectr').textContent=w.t;$('recref').innerHTML='im Koran z. B. '+refLink(w.r);
+  $('recmean').textContent=meaning(w);
+  const st=PRUEF[w.a0]?PRUEF[w.a0].s:(w.ok?'ok':'');
+  $('rvst').textContent=st==='ok'?'geprüft':st==='ed'?'bearbeitet':'ungeprüft';$('rvst').className='rvst '+st;
+  $('rvf').hidden=true;$('rvb').hidden=false;
   $('rplay').disabled=!recs[w.id];
-  const n=RW.filter(x=>recs[x.id]).length;
-  $('wlsum').textContent=`Alle Wörter · ${n} von ${RW.length} aufgenommen`;
-  $('wl').innerHTML=RW.map((x,i)=>`<button data-ri="${i}" class="${recs[x.id]?'ok':''}${i===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
+  const all=W.filter(x=>scope==='all'||x.k);
+  $('wlsum').textContent=`${RW.length} Wörter · ${all.filter(x=>recs[x.id]).length} von ${all.length} aufgenommen · ${all.filter(reviewed).length} geprüft`;
+  page=Math.floor(ri/200);const a=page*200,b=Math.min(RW.length,a+200);
+  $('wl').innerHTML=RW.slice(a,b).map((x,k)=>`<button data-ri="${a+k}" class="${recs[x.id]?'ok':''}${reviewed(x)?' rvd':''}${a+k===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
+  $('wlnav').innerHTML=RW.length>200?`<button class="pill" data-page="-1" ${a?'':'disabled'}>←</button><span>${a+1}–${b} von ${RW.length}</span><button class="pill" data-page="1" ${b<RW.length?'':'disabled'}>→</button>`:'';
   $('rstatus').textContent=recs[w.id]?'Aufgenommen ✓ – du kannst es jederzeit neu aufnehmen.':'Noch keine Aufnahme.';
 }
+function step(d){if(!RW.length)return;const cw=RW[ri];filterRW(false);let k=RW.indexOf(cw);if(k<0){ri=Math.min(ri,RW.length-1);}else ri=(k+d+RW.length)%RW.length;renderRec()}
+function review(s,d){const w=RW[ri];if(!w)return;PRUEF[w.a0]={s,d};store.set('pruef',PRUEF);step(1)}
 async function toggleRec(){
   const btn=$('rec');
   if(mr&&mr.state==='recording'){mr.stop();return}
+  if(!RW[ri])return;
   if(!window.MediaRecorder){$('rstatus').textContent='Dieser Browser kann nicht aufnehmen.';return}
   try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}})}
   catch(e){$('rstatus').textContent='Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben.';return}
@@ -356,24 +393,28 @@ async function toggleRec(){
   mr.start();btn.classList.add('on');btn.lastElementChild.textContent='Stopp';$('rstatus').textContent='Aufnahme läuft …';
   timer=setTimeout(()=>mr.state==='recording'&&mr.stop(),8000);
 }
-function playRec(){const b=recs[RW[ri].id];if(!b)return;recPlayer&&recPlayer.pause();recPlayer=new Audio(URL.createObjectURL(b));recPlayer.play().catch(()=>{})}
-function nextMissing(){for(let k=1;k<=RW.length;k++){const j=(ri+k)%RW.length;if(!recs[RW[j].id]){ri=j;return renderRec()}}ri=(ri+1)%RW.length;renderRec()}
+function playRec(){const w=RW[ri];const b=w&&recs[w.id];if(!b)return;recPlayer&&recPlayer.pause();recPlayer=new Audio(URL.createObjectURL(b));recPlayer.play().catch(()=>{})}
+function pruefTsv(){
+  const rows=W.filter(w=>PRUEF[w.a0]).map(w=>[w.a0,PRUEF[w.a0].d,PRUEF[w.a0].s==='ed'?'bearbeitet':'bestätigt',w.d,w.t,w.r].join('\t'));
+  return '# Wort\tBedeutung (geprüft)\tStatus\tvorherige Bedeutung\tUmschrift\tStelle\n'+rows.join('\n')+'\n'}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 // ZIP ohne Komprimierung, ohne fremde Bibliothek
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 async function makeZip(){
-  const files=[];for(const w of RW)if(recs[w.id]){const b=recs[w.id],ext=b.type.includes('mp4')?'m4a':(b.type.includes('webm')?'webm':EXT);files.push([w.id+'.'+ext,new Uint8Array(await b.arrayBuffer())])}
-  if(!files.length){$('rstatus').textContent='Noch keine Aufnahmen.';return}
+  const files=[];for(const w of W)if(recs[w.id]){const b=recs[w.id],ext=b.type.includes('mp4')?'m4a':(b.type.includes('webm')?'webm':EXT);files.push([w.id+'.'+ext,new Uint8Array(await b.arrayBuffer())])}
+  if(Object.keys(PRUEF).length)files.push(['bedeutungen-geprueft.tsv',new TextEncoder().encode(pruefTsv())]);
+  if(!files.length){$('rstatus').textContent='Noch nichts aufgenommen oder geprüft.';return}
   const parts=[],central=[];let off=0;const enc=new TextEncoder();
   for(const [name,data] of files){const nm=enc.encode(name),crc=crc32(data),h=new DataView(new ArrayBuffer(30));
-    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
     parts.push(h,nm,data);
-    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
     central.push(c,nm);off+=30+nm.length+data.length}
   const csize=central.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
   e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...parts,...central,e],{type:'application/zip'}));a.download='aufnahmen-lesen.zip';document.body.appendChild(a);a.click();a.remove();
-  $('rstatus').textContent=`${files.length} Aufnahmen als ZIP gespeichert. Schick mir die Datei einfach im Chat.`;
+  download(new Blob([...parts,...central,e],{type:'application/zip'}),'aufnahmen-lesen.zip');
+  $('rstatus').textContent=`ZIP gespeichert (${files.length} Dateien). Schick mir die Datei einfach im Chat.`;
 }
 let wipeArmed=false;
 
@@ -386,6 +427,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.s){const k=t.dataset.s;sgs.has(k)?sgs.delete(k):sgs.add(k);t.setAttribute('aria-pressed',sgs.has(k));rebuild(true);return}
   if(t.dataset.add){const v=t.dataset.add;(v[0]==='l'?sel:sgs).add(v.slice(1));renderGrid();rebuild();return}
   if(t.dataset.ri){ri=+t.dataset.ri;renderRec();return}
+  if(t.dataset.page){ri=Math.max(0,Math.min(RW.length-1,(page+ +t.dataset.page)*200));renderRec();return}
+  if(t.dataset.scope||t.dataset.show){if(t.dataset.scope)scope=t.dataset.scope;else show=t.dataset.show;
+    document.querySelectorAll(t.dataset.scope?'[data-scope]':'[data-show]').forEach(b=>b.setAttribute('aria-pressed',b===t));filterRW(false);renderRec();return}
   if(t.dataset.fb){feedback(t.dataset.fb==='1');return}
   switch(t.id){
     case'all':sel=new Set(LET.map(x=>x[0]));sgs=new Set(S.map(x=>x[0]));renderGrid();rebuild();break;
@@ -399,12 +443,17 @@ document.addEventListener('click',e=>{
     case'next':nextWord();break;
     case'rec':toggleRec();break;
     case'rplay':playRec();break;
-    case'rprev':ri=(ri-1+RW.length)%RW.length;renderRec();break;
-    case'rnext':nextMissing();break;
+    case'rprev':step(-1);break;
+    case'rnext':step(1);break;
+    case'rvok':review('ok',meaning(RW[ri]));break;
+    case'rvedit':$('rvb').hidden=true;$('rvf').hidden=false;$('rvin').value=meaning(RW[ri]);$('rvin').focus();break;
+    case'rvcancel':$('rvf').hidden=true;$('rvb').hidden=false;break;
+    case'tsv':if(Object.keys(PRUEF).length)download(new Blob([pruefTsv()],{type:'text/tab-separated-values'}),'bedeutungen-geprueft.tsv');else $('rstatus').textContent='Noch nichts geprüft.';break;
     case'zip':makeZip();break;
-    case'wipe':if(!wipeArmed){wipeArmed=true;t.textContent='Wirklich alle löschen?';setTimeout(()=>{wipeArmed=false;t.textContent='Alle löschen'},4000)}else{wipeArmed=false;t.textContent='Alle löschen';tx('readwrite',s=>s.clear()).then(()=>{recs={};renderRec()})}break;
+    case'wipe':if(!wipeArmed){wipeArmed=true;t.textContent='Wirklich alle Aufnahmen löschen?';setTimeout(()=>{wipeArmed=false;t.textContent='Aufnahmen löschen'},4000)}else{wipeArmed=false;t.textContent='Aufnahmen löschen';tx('readwrite',s=>s.clear()).then(()=>{recs={};renderRec()})}break;
   }
 });
+document.addEventListener('submit',e=>{if(e.target.id==='rvf'){e.preventDefault();const v=$('rvin').value.trim();if(v)review(v===RW[ri].d?'ok':'ed',v)}});
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,summary'))return;
   if(REC){if(e.key===' '){e.preventDefault();toggleRec()}else if(e.key==='ArrowRight'){$('rnext').click()}else if(e.key==='ArrowLeft'){$('rprev').click()}return}
@@ -419,11 +468,14 @@ if(REC){
   loading=false;
   ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';
-  loadRecs().then(()=>{const first=RW.findIndex(w=>!recs[w.id]);ri=first<0?0:first;renderRec()}).catch(()=>{$('rstatus').textContent='Speicher nicht verfügbar (privater Modus?).';renderRec()});
+  const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
+  loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206m';
+  sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206l';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206m';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
