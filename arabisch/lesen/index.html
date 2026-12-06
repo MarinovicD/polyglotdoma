@@ -126,6 +126,14 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .rt.r1{background:var(--kob)}.rt.r2{background:var(--mid)}.rt.r3{background:var(--cor)}
 .chip[aria-pressed=true] .rt{box-shadow:0 0 0 1.5px var(--bg)}
 /* Aufnahme-Modus (?aufnahme) */
+@font-face{font-family:'KFGQPC Hafs';src:url(fonts/UthmanicHafs1Ver18.woff2) format('woff2');font-display:swap}
+.vers{max-width:760px;margin:14px auto 0;border-top:1px solid var(--neb);padding-top:10px}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:12px;align-items:start}
+.var{font-family:'KFGQPC Hafs',serif;font-size:27px;line-height:2;text-align:right}
+.var mark{background:var(--neb);color:inherit;border-radius:6px;padding:0 2px}
+.vde{font-size:16px;line-height:1.6}
+@media(max-width:600px){.vgrid{grid-template-columns:1fr}}
+
 .filt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 14px;font-size:14px;color:var(--soft)}
 .filt .pill{min-height:36px}
 .rv{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px}
@@ -202,6 +210,10 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
   </div>
   <div class="stage"><div class="word" id="recword"></div></div>
   <div class="answer"><div class="tr" id="rectr"></div><div class="ref" id="recref"></div></div>
+  <details class="vers" id="vers"><summary id="verssum">Ganzen Vers ansehen</summary>
+    <div class="vgrid"><div class="var" id="var" lang="ar" dir="rtl"></div><div class="vde" id="vde"></div></div>
+    <p class="small">Übersetzung: Frank Bubenheim und Nadeem Elyas, live geladen von quran.com.</p>
+  </details>
   <div class="rv" id="rv">
     <div class="rvm"><span class="rvst" id="rvst"></span><span class="mean" id="recmean"></span></div>
     <div class="rvb" id="rvb"><button class="pill okb" id="rvok">Stimmt ✓</button><button class="pill" id="rvedit">Bearbeiten</button></div>
@@ -219,7 +231,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206m"></script>
+<script src="woerter.js?v=20261206n"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -252,7 +264,7 @@ const svg=(x,p,label,y0=Y0,yh=YH)=>{const pad=15,x0=x[0]-pad,w=x[1]-x[0]+2*pad;
   return `<svg viewBox="${x0} ${y0} ${w} ${yh}" style="width:${(w/yh).toFixed(3)}em" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${p.map(([g,x,y,c])=>`<use href="#pg${g}" x="${x}" y="${y}" class="${'ndv'[c]}"/>`).join('')}</svg>`};
 const chipSvg=k=>svg(C[k].x,C[k].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0);
 const wordSvg=w=>svg(w.x,w.p,w.a);
-const refLink=r=>{const [s,v]=r.split(':');return `<a href="https://quran.com/${s}/${v}" target="_blank" rel="noopener">Sure ${s}, Vers ${v}</a>`};
+const refLink=r=>{const [s,v]=r.split(':');return `<a href="https://quran.com/${s}/${v}?translations=27" target="_blank" rel="noopener">Sure ${s}, Vers ${v}</a>`};
 
 let AUDIO=new Set();
 fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{AUDIO=new Set(a);if(!REC&&mode==='word')renderCard()}).catch(()=>{});
@@ -364,6 +376,7 @@ function renderRec(){
   const w=RW[ri];
   if(!w){$('recword').innerHTML='';$('rectr').textContent='';$('recref').innerHTML='';$('recmean').textContent='';$('rvst').textContent='';$('rstatus').textContent='Keine Wörter für diesen Filter.';$('wl').innerHTML='';$('wlnav').innerHTML='';return}
   $('recword').innerHTML=wordSvg(w);$('rectr').textContent=w.t;$('recref').innerHTML='im Koran z. B. '+refLink(w.r);
+  {const [s_,v_]=w.r.split(':');$('verssum').textContent=`Ganzen Vers ansehen (Sure ${s_}, Vers ${v_})`;loadVerse()}
   $('recmean').textContent=meaning(w);
   const st=PRUEF[w.a0]?PRUEF[w.a0].s:(w.ok?'ok':'');
   $('rvst').textContent=st==='ok'?'geprüft':st==='ed'?'bearbeitet':'ungeprüft';$('rvst').className='rvst '+st;
@@ -375,6 +388,23 @@ function renderRec(){
   $('wl').innerHTML=RW.slice(a,b).map((x,k)=>`<button data-ri="${a+k}" class="${recs[x.id]?'ok':''}${reviewed(x)?' rvd':''}${a+k===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
   $('wlnav').innerHTML=RW.length>200?`<button class="pill" data-page="-1" ${a?'':'disabled'}>←</button><span>${a+1}–${b} von ${RW.length}</span><button class="pill" data-page="1" ${b<RW.length?'':'disabled'}>→</button>`:'';
   $('rstatus').textContent=recs[w.id]?'Aufgenommen ✓ – du kannst es jederzeit neu aufnehmen.':'Noch keine Aufnahme.';
+}
+const VCACHE={};
+function stripMarks(t){return t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0653]/g,'').replace(/\u0671/g,'\u0627')}
+async function loadVerse(){
+  const w=RW[ri];if(!w||!$('vers').open)return;const key=w.r;
+  $('var').textContent='…';$('vde').textContent='';
+  try{
+    if(!VCACHE[key]){
+      let r;try{r=await fetch(`https://api.quran.com/api/v4/verses/by_key/${key}?translations=27&fields=text_qpc_hafs`)}catch(e){r=null}
+      if(!r||!r.ok)r=await fetch(`https://api.qurancdn.com/api/qdc/verses/by_key/${key}?translations=27&fields=text_qpc_hafs`);
+      const j=await r.json(),v=j.verse;const h=document.createElement('div');h.innerHTML=(v.translations&&v.translations[0]&&v.translations[0].text)||'';
+      h.querySelectorAll('sup').forEach(x=>x.remove());VCACHE[key]={ar:v.text_qpc_hafs||'',de:h.textContent.trim()}}
+    if(RW[ri]!==w)return;
+    const c=VCACHE[key],sk=stripMarks(w.a0);
+    $('var').innerHTML=c.ar.split(' ').map(t=>{const st=stripMarks(t);return st&&(st===sk||st.endsWith(sk)&&st.length-sk.length<=2)?`<mark>${esc(t)}</mark>`:esc(t)}).join(' ');
+    $('vde').textContent=c.de;
+  }catch(e){$('var').textContent='';$('vde').innerHTML=`Der Vers konnte nicht geladen werden. ${refLink(key)} auf quran.com öffnen.`}
 }
 function step(d){if(!RW.length)return;const cw=RW[ri];filterRW(false);let k=RW.indexOf(cw);if(k<0){ri=Math.min(ri,RW.length-1);}else ri=(k+d+RW.length)%RW.length;renderRec()}
 function review(s,d){const w=RW[ri];if(!w)return;PRUEF[w.a0]={s,d};store.set('pruef',PRUEF);step(1)}
@@ -453,6 +483,7 @@ document.addEventListener('click',e=>{
     case'wipe':if(!wipeArmed){wipeArmed=true;t.textContent='Wirklich alle Aufnahmen löschen?';setTimeout(()=>{wipeArmed=false;t.textContent='Aufnahmen löschen'},4000)}else{wipeArmed=false;t.textContent='Aufnahmen löschen';tx('readwrite',s=>s.clear()).then(()=>{recs={};renderRec()})}break;
   }
 });
+document.addEventListener('toggle',e=>{if(e.target.id==='vers'){store.set('versopen',e.target.open);loadVerse()}},true);
 document.addEventListener('submit',e=>{if(e.target.id==='rvf'){e.preventDefault();const v=$('rvin').value.trim();if(v)review(v===RW[ri].d?'ok':'ed',v)}});
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,summary'))return;
@@ -468,14 +499,15 @@ if(REC){
   loading=false;
   ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';
+  if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206m';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206n';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206m';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206n';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
