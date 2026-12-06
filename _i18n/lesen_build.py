@@ -152,12 +152,27 @@ def glyph(text, heavy=frozenset(), single=False):
 
 # Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift (zuerst, damit ihre Glyphen in der ersten Datei liegen)
 CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
-for k, s_ in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٞ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'مَٰ'}.items():
+for k, s_ in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٞ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'مَٰ', 'madd': 'بَا'}.items():
     CHIPS[k] = glyph(s_, single=True)
 # Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
 p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
 CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3])], 'p': p_}
-SIGNS = ['fatha', 'kasra', 'damma', 'sukun', 'shadda', 'tanwin', 'hamza', 'wasl', 'madda', 'alif']
+SIGNS = ['fatha', 'kasra', 'damma', 'sukun', 'shadda', 'tanwin', 'hamza', 'wasl', 'madda', 'alif', 'madd']
+
+def has_madd(a):
+    """lange Vokale (Madd): ا nach Fatḥa, و nach Ḍamma, ي nach Kasra (jeweils ohne eigenes Zeichen), ى, kleines Alif, Madda.
+    Nicht: stummes Alif nach Fatḥatān (ثَمَنٗا)."""
+    cl = CL.findall(a)
+    for i, c in enumerate(cl):
+        b, m = c[0], c[1:]
+        if '\u0670' in m or '\u0653' in m or b == 'آ': return True
+        if i == 0 or m: continue
+        pm = cl[i - 1][1:]
+        if b in 'اى' and '\u064E' in pm and not set(pm) & {'\u064B', '\u0657'}: return True
+        if b == 'و' and '\u064F' in pm: return True
+        if b == 'ي' and '\u0650' in pm: return True
+    return False
+
 
 def flat(p): return [v for q in p for v in q]
 # vom Gründer geprüfte Bedeutungen (nur diese sehen die Schüler): Wort wie im Vers \t Bedeutung
@@ -197,6 +212,7 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
             if ch == 'آ': signs.add('madda')
         elif not MARKS.match(ch) and ch not in SIGN:
             letters.add(ch)
+    if has_madd(a): signs.add('madd')
     used |= letters; used_s |= signs
     mask = sum(1 << SIGNS.index(x) for x in signs)
     # kompakt: [Wort, Umschrift, Bedeutung, Stelle, Buchstaben, Zeichen-Bitmaske, x0, x1, Glyphen (je 4 Zahlen), getrennte Buchstaben, geprüft, Wort wie in der TSV]

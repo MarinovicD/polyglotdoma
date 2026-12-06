@@ -205,7 +205,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
   <details>
     <summary>So liest du die Umschrift</summary>
     <div class="legend" id="legend"></div>
-    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen. Doppelte Buchstaben (rabban) werden doppelt gesprochen. ʾ ist die Hamza (am Wortanfang nicht geschrieben). Die Endung (-un, -in, -an, -u, -i, -a) steht so, wie das Wort im Vers vorkommt. Die hellblauen Buchstaben sind die dunklen: خ ص ض غ ط ق ظ immer, das Rāʾ nur dort, wo es nach Tajwīd dunkel gesprochen wird (mit Fatḥa oder Ḍamma, mit Sukūn nach a oder u). Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
+    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen (Madd: ا nach Fatḥa, و nach Ḍamma, ي nach Kasra). Ohne „Madd“ in der Auswahl kommen nur Wörter mit kurzen Vokalen. Doppelte Buchstaben (rabban) werden doppelt gesprochen. ʾ ist die Hamza (am Wortanfang nicht geschrieben). Die Endung (-un, -in, -an, -u, -i, -a) steht so, wie das Wort im Vers vorkommt. Die hellblauen Buchstaben sind die dunklen: خ ص ض غ ط ق ظ immer, das Rāʾ nur dort, wo es nach Tajwīd dunkel gesprochen wird (mit Fatḥa oder Ḍamma, mit Sukūn nach a oder u). Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
   </details>
 </section>
 
@@ -241,7 +241,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207e"></script>
+<script src="woerter.js?v=20261207f"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -266,7 +266,7 @@ addData(D,true);
 // Buchstabe, Name, DMG-Zeichen, Hinweis
 const L=[['ا','Alif','ā','langes a'],['ب','Bāʾ','b',''],['ت','Tāʾ','t',''],['ث','Ṯāʾ','ṯ','wie engl. think'],['ج','Ǧīm','ǧ','dsch'],['ح','Ḥāʾ','ḥ','scharf gehaucht'],['خ','Ḫāʾ','ḫ','ch wie in Bach'],['د','Dāl','d',''],['ذ','Ḏāl','ḏ','wie engl. this'],['ر','Rāʾ','r','gerollt'],['ز','Zāy','z','stimmhaftes s'],['س','Sīn','s','scharfes s'],['ش','Šīn','š','sch'],['ص','Ṣād','ṣ','dunkles s'],['ض','Ḍād','ḍ','dunkles d'],['ط','Ṭāʾ','ṭ','dunkles t'],['ظ','Ẓāʾ','ẓ','dunkles ḏ'],['ع','ʿAin','ʿ','gepresst aus der Kehle'],['غ','Ġain','ġ','Zäpfchen-r'],['ف','Fāʾ','f',''],['ق','Qāf','q','tief im Rachen'],['ك','Kāf','k',''],['ل','Lām','l',''],['م','Mīm','m',''],['ن','Nūn','n',''],['ه','Hāʾ','h','immer hörbar'],['و','Wāw','w / ū',''],['ي','Yāʾ','y / ī','y wie dt. j'],['ة','Tāʾ marbūṭa','t / a','am Wortende'],['ى','Alif maqṣūra','ā','am Wortende']];
 const DARK=new Set('خصضغطقظ'), NAME=Object.fromEntries(L.map(x=>[x[0],x[1]]));
-const S=[['fatha','Fatḥa'],['kasra','Kasra'],['damma','Ḍamma'],['sukun','Sukūn'],['shadda','Šadda'],['tanwin','Tanwīn'],['hamza','Hamza'],['wasl','Hamzat al-waṣl'],['madda','Madda'],['alif','kleines Alif']].filter(x=>D.usedS.includes(x[0]));
+const S=[['fatha','Fatḥa'],['kasra','Kasra'],['damma','Ḍamma'],['madd','Madd (lange Vokale)'],['sukun','Sukūn'],['shadda','Šadda'],['tanwin','Tanwīn'],['hamza','Hamza'],['wasl','Hamzat al-waṣl'],['madda','Madda'],['alif','kleines Alif']].filter(x=>D.usedS.includes(x[0]));
 const SNAME=Object.fromEntries(S);
 const LET=L.filter(x=>D.used.includes(x[0]));
 const NM=c=>NAME[c]||(c==='ٱ'?'Alif waṣl':c==='أ'||c==='إ'?'Alif + Hamza':c==='ء'?'Hamza':c==='ؤ'?'Wāw + Hamza':c==='ئ'?'Hamza':c==='آ'?'Alif + Madda':'');
@@ -281,7 +281,8 @@ fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{
 
 /* ---------- Auswahl ---------- */
 let sel=new Set(store.get('sel',['ب','ت','ن','ي','ا','ل','د','ر','م']));
-let sgs=new Set(store.get('sg',['fatha','kasra','damma','sukun','tanwin']));
+let sgs=new Set(store.get('sg',['fatha','kasra','damma','madd','sukun','tanwin']));
+if(!store.get('madd-neu',false)){sgs.add('madd');store.set('madd-neu',true)}   // Madd gab es vorher nicht als eigenes Zeichen – bisherige Auswahl behält die langen Vokale
 const maskOf=set=>[...set].reduce((m,k)=>m|(1<<SIG.indexOf(k)),0);
 let selMask=maskOf(sgs);
 const fits=(w,s=sel,m=selMask)=>(w.m&~m)===0&&w.set.every(c=>s.has(c));
@@ -515,12 +516,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207e';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207f';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207e';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207f';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);

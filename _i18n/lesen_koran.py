@@ -116,9 +116,10 @@ def dmg(word):
         if b == 'ا' and hamza: c = 'ʾ'
         if b == 'ئ': c = 'ʾ'
         if SHADDA in m:
-            if b in 'وي' and prev_v in ('a', 'i', 'u'):
-                if prev_v == 'a': out.append('i' if b == 'ي' else 'u')
-                elif out: out[-1] = out[-1][:-1] + ('ī' if prev_v == 'i' else 'ū')
+            if b in 'وي' and prev_v == 'a':
+                out.append('i' if b == 'ي' else 'u')                     # aiy / auw
+            elif out and ((b == 'ي' and prev_v == 'i') or (b == 'و' and prev_v == 'u')):
+                out[-1] = out[-1][:-1] + ('ī' if b == 'ي' else 'ū')      # īy / ūw (DMG)
             elif out: c = c + c
         if not out and c == 'ʾ': c = ''   # Hamza am Wortanfang schreibt die DMG nicht
         vowel = ''
