@@ -117,6 +117,11 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .rate button{min-height:48px;min-width:110px;padding:0 18px;border-radius:99px;border:0;font-weight:700;color:#fff}
 .rate .r1{background:var(--kob)}.rate .r2{background:var(--mid)}.rate .r3{background:var(--cor)}
 .skip{margin-top:6px;border:0;background:none;color:var(--soft);text-decoration:underline;font-size:14px;min-height:40px}
+.pill.unsure[aria-pressed=true]{background:var(--cor);border-color:var(--cor);color:#fff}
+.grid.marking .chip{border-style:dashed}
+.chip.un{box-shadow:inset 0 0 0 3px var(--cor)}
+.chip .q{position:absolute;top:5px;right:7px;width:18px;height:18px;border-radius:50%;background:var(--cor);color:#fff;font-size:12px;font-weight:800;line-height:18px;text-align:center}
+.markhint{font-size:14px;color:#B5432C;margin:0 0 10px}
 .rt{display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-start:3px;vertical-align:1px}
 .rt.r1{background:var(--kob)}.rt.r2{background:var(--mid)}.rt.r3{background:var(--cor)}
 .chip[aria-pressed=true] .rt{box-shadow:0 0 0 1.5px var(--bg)}
@@ -150,8 +155,9 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 <section class="box" id="pickbox" aria-labelledby="h-pick">
   <div class="boxhead">
     <div><h2 id="h-pick">Deine Buchstaben</h2><small>Tippe an, welche Buchstaben und Zeichen in die Übung sollen.</small></div>
-    <div class="pills"><button class="pill" id="all">Alle</button><button class="pill" id="none">Keine</button></div>
+    <div class="pills"><button class="pill" id="all">Alle</button><button class="pill" id="none">Keine</button><button class="pill unsure" id="mark" aria-pressed="false">Unsichere markieren</button></div>
   </div>
+  <p class="markhint" id="markhint" hidden>Tippe die Buchstaben an, bei denen du dir noch unsicher bist. Sie kommen dann öfter vor. Zum Beenden oben auf „Fertig“ tippen.</p>
   <div class="grid" id="grid"></div>
   <p class="sub">Zeichen</p>
   <div class="grid sg" id="sgrid"></div>
@@ -165,7 +171,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
     <div class="pills"><button class="pill" id="always" aria-pressed="false">Umschrift immer zeigen</button></div>
   </div>
   <div id="practice"></div>
-  <p class="small" style="text-align:center">Alle 12 Wörter fragt dich die Seite, wie sicher du bei einem Buchstaben bist. Unsichere Buchstaben kommen dann öfter vor. Dein Fortschritt bleibt nur in diesem Browser auf diesem Gerät gespeichert.</p>
+  <p class="small" style="text-align:center">Buchstaben, die du als unsicher markierst oder oft nicht ganz richtig liest, kommen öfter vor. Das bleibt nur in diesem Browser auf diesem Gerät gespeichert.</p>
   <details>
     <summary>So liest du die Umschrift</summary>
     <div class="legend" id="legend"></div>
@@ -192,7 +198,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206j"></script>
+<script src="woerter.js?v=20261206k"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -237,13 +243,12 @@ const maskOf=set=>[...set].reduce((m,k)=>m|(1<<SIG.indexOf(k)),0);
 let selMask=maskOf(sgs);
 const fits=(w,s=sel,m=selMask)=>(w.m&~m)===0&&w.set.every(c=>s.has(c));
 let always=store.get('always',false), pool=[], mode='word', cur=null, hist=[], hpos=-1, shown=false, split=false;
-let since=store.get('since',0), askG=null;
-const EVERY=12;
+let marking=false;
 
 /* ---------- Gewichtung: Einschätzung des Schülers + richtig/nicht ganz gelesen ---------- */
-const RATE=store.get('rate',{}), READ=store.get('read',{});
-function lw(g){   // Gewicht eines Buchstaben: unsicher 3, mittel 2, sicher 1 – verblasst über ca. zwei Wochen zur Mitte
-  let w=2;const r=RATE[g];if(r)w=2+(r.v-2)*Math.exp(-(now()-r.t)/(14*DAY));
+let UNSURE=new Set(store.get('unsure',[]));const READ=store.get('read',{});
+function lw(g){   // Gewicht eines Buchstaben: als unsicher markiert 2,5, sonst 1; dazu wie oft er nicht ganz richtig gelesen wurde
+  let w=UNSURE.has(g)?2.5:1;
   const d=READ[g];if(d)w*=1+d.bad/(d.ok+d.bad+2);
   return w}
 const ww=w=>{const a=w.set.filter(c=>c!=='ا');const m=(a.length?a:w.set).reduce((s,c)=>s+lw(c),0)/(a.length||w.set.length||1);return m*m};
@@ -253,14 +258,9 @@ function pickWord(){
   const c=pool.filter(w=>!recent.has(w.id));const cand=c.length?c:pool;
   let tot=0;const ws=cand.map(w=>tot+=ww(w));const r=Math.random()*tot;
   return cand[ws.findIndex(x=>x>=r)]||cand[cand.length-1]}
-function pickAsk(){   // am längsten nicht eingeschätzte Buchstaben zuerst, unsichere bevorzugt
-  const gs=[...sel].filter(g=>C[g]);if(!gs.length)return null;
-  const sc=g=>{const r=RATE[g];return (r?(now()-r.t)/DAY+(r.v===3?2:0):1000)+Math.random()};
-  return gs.sort((a,b)=>sc(b)-sc(a))[0]}
-
 function renderGrid(){
-  const lab=g=>{const r=RATE[g];return r&&now()-r.t<30*DAY?` <span class="rt r${r.v}" title="${['','sicher','mittel','unsicher'][r.v]}"></span>`:''};
-  $('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${chipSvg(g)}</span><span class="n">${n}${lab(g)}</span></button>`).join('');
+  $('grid').classList.toggle('marking',marking);
+  $('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}${UNSURE.has(g)?' un':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}${UNSURE.has(g)?', unsicher':''}"><span class="g">${chipSvg(g)}</span><span class="n">${n}</span>${UNSURE.has(g)?'<span class="q" aria-hidden="true">?</span>':''}</button>`).join('');
   $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${chipSvg(k)}</span><span class="n">${n}</span></button>`).join('')}
 let loading=true;
 function countText(){const n=pool.length;
@@ -274,25 +274,16 @@ function rebuild(keep){
 function suggestions(){const a=LET.map(x=>x[0]).filter(g=>!sel.has(g)).map(g=>['l',g,W.filter(w=>fits(w,new Set(sel).add(g))).length]);
   const b=S.map(x=>x[0]).filter(k=>!sgs.has(k)).map(k=>['s',k,W.filter(w=>fits(w,sel,selMask|(1<<SIG.indexOf(k)))).length]);
   return [...a,...b].filter(x=>x[2]>0).sort((x,y)=>y[2]-x[2]).slice(0,4)}
-function routeDots(){let h='';for(let i=0;i<EVERY;i++)h+=`<i class="${i<since?'done':i===since?'now':''}"></i>`;return h+'<i class="sun" title="Kurze Rückfrage"></i>'}
 
 function nextWord(){
   if(hpos<hist.length-1){cur=hist[++hpos]}
   else{
-    if(since>=EVERY&&(askG=pickAsk())){mode='ask';renderCard();return}
     cur=pickWord();if(cur){hist.push(cur);if(hist.length>60)hist.shift();hpos=hist.length-1}
   }
   mode='word';shown=false;split=false;renderCard()}
-function count(){since++;store.set('since',since)}
 
 function renderCard(){
   const p=$('practice');
-  if(mode==='ask'){const g=askG;
-    p.innerHTML=`<div class="stage ask"><p class="q">Wie sicher bist du dir bei diesem Buchstaben?</p>
-      <div class="big">${chipSvg(g)}</div><p class="nmb">${NAME[g]}</p>
-      <div class="rate"><button data-rate="1" class="r1">Sicher</button><button data-rate="2" class="r2">Mittel</button><button data-rate="3" class="r3">Unsicher</button></div>
-      <button class="skip" id="skip">Überspringen</button></div>
-      <div class="nav"><div class="route">${routeDots()}</div></div>`;return}
   if(!cur){const s=suggestions();
     p.innerHTML=`<div class="stage"><div class="empty"><p>${sel.size?'Mit diesen Buchstaben gibt es noch kein Wort.':'Wähle oben ein paar Buchstaben.'}${s.length?' Nimm zum Beispiel dazu:':''}</p><div class="sug">${s.map(([t,g,c])=>`<button data-add="${t}${g}">${t==='l'?`<span class="ar">${g}</span>${NAME[g]}`:SNAME[g]} · +${c} ${c===1?'Wort':'Wörter'}</button>`).join('')}</div></div></div>`;return}
   const w=cur,open=shown||always,hasAudio=AUDIO.has(w.id);
@@ -307,15 +298,13 @@ function renderCard(){
   ${open&&!w.done?`<div class="fb"><span>Wie lief es?</span><button data-fb="1" class="ok">Richtig gelesen</button><button data-fb="0" class="no">Nicht ganz</button></div>`:''}
   <div class="nav">
     <div class="pills"><button class="pill" id="prev" ${hpos>0?'':'disabled'}>← Zurück</button></div>
-    <div class="route" aria-label="Noch ${Math.max(0,EVERY-since)} Wörter bis zur nächsten Rückfrage">${routeDots()}</div>
     <button class="go" id="next">Nächstes Wort</button>
   </div>`;
 }
 function feedback(ok){
   const w=cur;if(!w||w.done)return;w.done=true;
   for(const g of w.set){const d=READ[g]||{ok:0,bad:0};d.ok*=.95;d.bad*=.95;ok?d.ok++:d.bad++;READ[g]=d}
-  store.set('read',READ);count();nextWord()}
-function rate(v){RATE[askG]={v,t:now()};store.set('rate',RATE);since=0;store.set('since',0);renderGrid();mode='word';nextWord()}
+  store.set('read',READ);nextWord()}
 function toggleSplit(){
   const word=$('word'),sep=$('sep');if(!word)return;
   split=!split;$('split').setAttribute('aria-pressed',split);sep.setAttribute('aria-hidden',!split);
@@ -391,11 +380,12 @@ let wipeArmed=false;
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.g){const g=t.dataset.g;sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild(true);return}
+  if(t.dataset.g){const g=t.dataset.g;
+    if(marking){UNSURE.has(g)?UNSURE.delete(g):UNSURE.add(g);store.set('unsure',[...UNSURE]);if(UNSURE.has(g))sel.add(g);renderGrid();rebuild(true);return}
+    sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild(true);return}
   if(t.dataset.s){const k=t.dataset.s;sgs.has(k)?sgs.delete(k):sgs.add(k);t.setAttribute('aria-pressed',sgs.has(k));rebuild(true);return}
   if(t.dataset.add){const v=t.dataset.add;(v[0]==='l'?sel:sgs).add(v.slice(1));renderGrid();rebuild();return}
   if(t.dataset.ri){ri=+t.dataset.ri;renderRec();return}
-  if(t.dataset.rate){rate(+t.dataset.rate);return}
   if(t.dataset.fb){feedback(t.dataset.fb==='1');return}
   switch(t.id){
     case'all':sel=new Set(LET.map(x=>x[0]));sgs=new Set(S.map(x=>x[0]));renderGrid();rebuild();break;
@@ -404,9 +394,9 @@ document.addEventListener('click',e=>{
     case'reveal':shown=true;renderCard();break;
     case'split':toggleSplit();break;
     case'play':play();break;
-    case'skip':since=0;store.set('since',0);mode='word';nextWord();break;
+    case'mark':marking=!marking;t.setAttribute('aria-pressed',marking);t.textContent=marking?'Fertig':'Unsichere markieren';$('markhint').hidden=!marking;renderGrid();break;
     case'prev':if(hpos>0){cur=hist[--hpos];mode='word';shown=false;split=false;renderCard()}break;
-    case'next':if(cur&&!cur.done&&hpos===hist.length-1)count();nextWord();break;
+    case'next':nextWord();break;
     case'rec':toggleRec();break;
     case'rplay':playRec();break;
     case'rprev':ri=(ri-1+RW.length)%RW.length;renderRec();break;
@@ -433,7 +423,7 @@ if(REC){
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206j';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206k';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
