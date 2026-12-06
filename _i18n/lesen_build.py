@@ -16,6 +16,9 @@ FONT = os.path.join(ROOT, '_i18n/fonts/UthmanicHafs1Ver18.ttf')
 raw = open(FONT, 'rb').read()
 tt = TTFont(io.BytesIO(raw)); gs = tt.getGlyphSet(); order = tt.getGlyphOrder()
 font = hb.Font(hb.Face(raw))
+GDEF = tt['GDEF'].table.GlyphClassDef.classDefs
+CMAP = tt.getBestCmap()
+HAMZA_G = {CMAP[c] for c in (0x0654, 0x0655) if c in CMAP}
 S = 0.25
 
 # Zeichen → Gruppe für die Auswahl
@@ -62,10 +65,17 @@ def shape(text, heavy=frozenset()):
     b = hb.Buffer(); b.add_str(text); b.guess_segment_properties()
     b.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS
     hb.shape(font, b, {})
+    marks = sum(1 for c in text if c in COLOR_V)
+    if sum(2 if order[i.codepoint].startswith('afii57457_') else 1 for i in b.glyph_infos if GDEF.get(order[i.codepoint]) == 3) < marks:
+        # die Schrift hat ein Zeichen in den Buchstaben eingebaut (z. B. رۡ) – dann ohne Kontextformen setzen
+        b = hb.Buffer(); b.add_str(text); b.guess_segment_properties()
+        b.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS
+        hb.shape(font, b, {'calt': False})
     x = 0; out = []
     for inf, pos in zip(b.glyph_infos, b.glyph_positions):
-        ch = text[inf.cluster]
-        cls = 'v' if ch in COLOR_V else ('d' if (ch in DARK or inf.cluster in heavy) else 'n')
+        ch = text[inf.cluster]; g = order[inf.codepoint]
+        if GDEF.get(g) == 3: cls = 'n' if g in HAMZA_G else 'v'      # Zeichen nach Glyphenart, nicht nach Cluster
+        else: cls = 'd' if (ch in DARK or inf.cluster in heavy) else 'n'
         out.append((order[inf.codepoint], x + pos.x_offset, pos.y_offset, cls))
         x += pos.x_advance
     return out
@@ -95,8 +105,27 @@ Y = [0, 0]
 def track(b):
     Y[0] = min(Y[0], b[1]); Y[1] = max(Y[1], b[3])
 
-def glyph(text, heavy=frozenset()):
-    p, b = paths(shape(text, heavy)); track(b)
+DAGGER = CMAP.get(0x0670)
+def gbox(g, x, y):
+    bp = BoundsPen(gs); gs[g].draw(TransformPen(bp, (1, 0, 0, 1, x, y))); return bp.bounds
+
+def lift_dagger(gl):
+    """Einzeln gesetzt legt die Schrift das kleine Alif in die Fatḥa – dann darüber anheben"""
+    gl = list(gl)
+    for k, (g, x, y, c) in enumerate(gl):
+        if g != DAGGER: continue
+        db = gbox(g, x, y)
+        for j, (g2, x2, y2, c2) in enumerate(gl):
+            if j == k or GDEF.get(g2) != 3 or g2 == DAGGER: continue
+            ob = gbox(g2, x2, y2)
+            if ob and db and ob[1] > 0:   # immer mittig über das obere Zeichen
+                gl[k] = (g, x2 + ((ob[0] + ob[2]) / 2 - x2) - (db[0] + db[2]) / 2 + x, y + (ob[3] - db[1]) + 60, c)
+    return gl
+
+def glyph(text, heavy=frozenset(), single=False):
+    gl = shape(text, heavy)
+    if single: gl = lift_dagger(gl)
+    p, b = paths(gl); track(b)
     return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 
 words, ids, G = [], set(), {}
@@ -109,7 +138,7 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
     seps = []
     for m in CL.finditer(a):
         c = m.group(0); key = c + '*' if m.start() in hr else c
-        if key not in G: G[key] = glyph(c, frozenset({0}) if key.endswith('*') else frozenset())
+        if key not in G: G[key] = glyph(c, frozenset({0}) if key.endswith('*') else frozenset(), True)
         seps.append(key)
     letters, signs = set(), set()
     for ch in unicodedata.normalize('NFC', a):
@@ -128,7 +157,7 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
 # Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift
 CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
 for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'لَٰ'}.items():
-    CHIPS[k] = glyph(s)
+    CHIPS[k] = glyph(s, single=True)
 # Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
 p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
 CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3])], 'p': p_}
