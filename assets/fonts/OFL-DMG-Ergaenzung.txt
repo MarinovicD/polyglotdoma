@@ -1,0 +1,2 @@
+instrument-serif-dmg-400-italic.woff2 und bricolage-grotesque-dmg.woff2: DMG-Zeichen (ḥ ṣ ḍ ṭ ẓ ḫ ṯ ḏ ǧ ʿ ʾ und Großbuchstaben), zusammengesetzt aus Instrument Serif bzw. Bricolage Grotesque mit _i18n/dmg_schrift.py. Lizenz wie die Ausgangsschriften (SIL Open Font License 1.1, siehe OFL-InstrumentSerif.txt und OFL-BricolageGrotesque.txt).
+
