@@ -26,8 +26,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 button:focus-visible,a:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 [hidden]{display:none!important}
-/* Farben im Wort: n = Buchstabe, d = dunkler Buchstabe, v = Vokalzeichen */
-svg .n{fill:var(--ink)}svg .d{fill:var(--kob)}svg .v{fill:var(--cor)}
+/* Farben im Wort: n = Buchstabe (Mittelblau), d = dunkler Buchstabe (Tinte), v = Vokalzeichen (Koralle) – Wahl des Gründers 7.12. */
+svg .n{fill:var(--mid)}svg .d{fill:var(--ink)}svg .v{fill:var(--cor)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .top{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);margin-bottom:22px;text-decoration:none}
@@ -188,7 +188,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
   <div class="grid" id="grid"></div>
   <p class="sub">Zeichen</p>
   <div class="grid sg" id="sgrid"></div>
-  <div class="key"><span><i style="background:var(--ink)"></i>Buchstabe</span><span><i style="background:var(--kob)"></i>dunkler Buchstabe</span><span><i style="background:var(--cor)"></i>Vokal- und Lesezeichen</span></div>
+  <div class="key"><span><i style="background:var(--mid)"></i>Buchstabe</span><span><i style="background:var(--ink)"></i>dunkler Buchstabe</span><span><i style="background:var(--cor)"></i>Vokal- und Lesezeichen</span></div>
   <p class="count" id="count"></p>
 </section>
 
@@ -202,7 +202,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
   <details>
     <summary>So liest du die Umschrift</summary>
     <div class="legend" id="legend"></div>
-    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen. Doppelte Buchstaben (rabban) werden doppelt gesprochen. ʾ ist die Hamza (am Wortanfang nicht geschrieben). Die Endung (-un, -in, -an, -u, -i, -a) steht so, wie das Wort im Vers vorkommt. Die blauen Buchstaben sind die dunklen: خ ص ض غ ط ق ظ immer, das Rāʾ nur dort, wo es nach Tajwīd dunkel gesprochen wird (mit Fatḥa oder Ḍamma, mit Sukūn nach a oder u). Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
+    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen. Doppelte Buchstaben (rabban) werden doppelt gesprochen. ʾ ist die Hamza (am Wortanfang nicht geschrieben). Die Endung (-un, -in, -an, -u, -i, -a) steht so, wie das Wort im Vers vorkommt. Die dunkelblauen Buchstaben sind die dunklen: خ ص ض غ ط ق ظ immer, das Rāʾ nur dort, wo es nach Tajwīd dunkel gesprochen wird (mit Fatḥa oder Ḍamma, mit Sukūn nach a oder u). Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
   </details>
 </section>
 
@@ -238,7 +238,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207a"></script>
+<script src="woerter.js?v=20261207b"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -512,12 +512,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207a';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207b';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207a';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207b';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
