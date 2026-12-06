@@ -92,7 +92,7 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
 
 # Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift
 CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
-for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'هَٰ'}.items():
+for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'لَٰ'}.items():
     CHIPS[k] = glyph(s)
 used = {c for w in words for c in w['set']}
 meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12}
