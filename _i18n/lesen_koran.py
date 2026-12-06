@@ -55,6 +55,19 @@ def strip_madda(t):
         out.append(ch)
     return u.normalize('NFC', ''.join(out))
 
+def add_sukun(t):
+    """Wo der Mushaf das Sukūn aus Tajwīd-Gründen weglässt (Nūn vor Iḫfāʾ-Buchstaben, Dāl/Ṭāʾ vor Tāʾ …),
+    für Leseanfänger wieder einsetzen (Wunsch des Gründers, 7.12.). Ausnahmen: lange Vokale (ا و ي ى),
+    Waṣl und das Lām des Artikels vor Sonnenbuchstaben (nicht gesprochen)."""
+    nf = u.normalize('NFD', t)
+    cl = re.findall('[^\u064B-\u065F\u0670\u06E1][\u064B-\u065F\u0670\u06E1]*', nf)
+    out = []
+    for i, c in enumerate(cl):
+        if len(c) == 1 and i < len(cl) - 1 and c not in 'اويىٱ' and not (c == 'ل' and i > 0 and cl[i - 1][0] == WASL):
+            c += '\u06E1'
+        out.append(c)
+    return u.normalize('NFC', ''.join(out))
+
 def strip_prefix(orig, n):
     """entfernt n Grundbuchstaben (mit ihren Zeichen) am Anfang"""
     cl = re.findall('.[ً-ٰٟۖ-ۭ]*', orig)
@@ -144,7 +157,7 @@ def main():
                 n_pre = len(pre) - (2 if art else 0)
                 disp = strip_prefix(orig, n_pre)
                 disp = re.sub('[\u06D6-\u06DC\u06DE\u06E9]', '', disp)
-                disp = strip_madda(disp)   # Madda als Tajwīd-Verlängerung (z. B. مَآءٗ) – für Leseanfänger weglassen (Wunsch des Gründers)
+                disp = add_sukun(strip_madda(disp))   # Madda als Tajwīd-Verlängerung (z. B. مَآءٗ) – für Leseanfänger weglassen (Wunsch des Gründers)
                 bad = {ch for ch in u.normalize('NFD', disp) if 0x064B <= ord(ch) <= 0x06ED and ch not in OK_MARKS and ch != WASL}
                 if bad: continue
                 first = re.match('.[\u064B-\u065F\u0670]*', u.normalize('NFD', disp)).group(0)
@@ -192,7 +205,7 @@ def pool(wbw_path, have):
             ref = f"{c['id']}:{v['id']}"; toks = v['text'].split()
             if len(W[ref]) != len(toks): continue
             for k, t in enumerate(toks):
-                t = strip_madda(re.sub('[\u06D6-\u06DC\u06DE\u06E9]', '', t))
+                t = add_sukun(strip_madda(re.sub('[\u06D6-\u06DC\u06DE\u06E9]', '', t)))
                 if not t or any(ch not in OKC for ch in t): continue
                 if not re.search('[\u064B-\u0650\u0656\u0657\u065E]', t): continue      # z. B. الم ohne Vokale
                 nf = u.normalize('NFD', t); f = re.match('.[\u064B-\u065F\u0670]*', nf).group(0)
