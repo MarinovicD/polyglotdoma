@@ -47,8 +47,11 @@ svg .n{fill:var(--ink)}svg .d{fill:var(--kob)}svg .v{fill:var(--cor)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;direction:rtl}
 .chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;border-radius:18px;border:1.5px solid var(--neb);background:transparent;padding:4px 2px 6px;transition:background .18s,border-color .18s,transform .12s}
 .chip:active{transform:scale(.96)}
-.chip .g{font-family:'Markazi Text',serif;font-size:38px;line-height:1.3;font-weight:500;height:1.15em;display:flex;align-items:center}
-.chip.dk .g{color:var(--kob)}
+.chip .g{font-size:50px;line-height:0;height:1em;display:flex;align-items:center}
+.chip .g svg{height:1em;display:block}
+.chip[aria-pressed=true] svg .n,.chip[aria-pressed=true] svg .d{fill:var(--bg)}.chip[aria-pressed=true] svg .v{fill:#F6A48F}
+.sub{font-size:16px;font-weight:700;margin:22px 0 10px}
+.grid.sg{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .chip .n{font-size:12px;line-height:1.3;color:var(--soft);direction:ltr}
 .chip[aria-pressed=true]{background:var(--kob);border-color:var(--kob);color:var(--bg)}
 .chip[aria-pressed=true] .g{color:var(--bg)}
@@ -67,10 +70,10 @@ svg .n{fill:var(--ink)}svg .d{fill:var(--kob)}svg .v{fill:var(--cor)}
 .ibtn svg{width:18px;height:18px;flex:none}
 .ibtn[aria-pressed=true]{background:var(--kob);color:var(--bg);border-color:var(--kob)}
 .word,.sep{grid-area:1/1}
-.word{font-size:clamp(110px,22vw,190px);line-height:0;transition:opacity .25s,transform .25s}
+.word{font-size:clamp(150px,34vw,250px);line-height:0;transition:opacity .25s,transform .25s}
 .word svg,.cl svg{height:1em;display:block}
 .word.off{opacity:0;transform:scale(.92)}
-.sep{display:flex;direction:rtl;align-items:flex-end;gap:clamp(4px,1.6vw,16px);font-size:clamp(96px,18vw,160px);visibility:hidden;flex-wrap:nowrap}
+.sep{display:flex;direction:rtl;align-items:flex-end;gap:clamp(4px,1.6vw,16px);font-size:clamp(120px,24vw,200px);visibility:hidden;flex-wrap:nowrap}
 .sep.on{visibility:visible}
 .cl{display:flex;flex-direction:column;align-items:center;line-height:0}
 .cl .nm{font-size:13px;line-height:1;color:var(--soft);margin-top:-.08em;white-space:nowrap}
@@ -98,8 +101,7 @@ details{margin-top:22px;border-top:1px solid var(--neb);padding-top:14px;font-si
 summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 18px;margin-top:12px}
 .legend span{display:flex;gap:10px;align-items:baseline}
-.legend .ar{font-size:26px;min-width:1.3em;text-align:center}
-.legend .ar.dk{color:var(--kob)}
+.legend .lg{font-size:34px;line-height:0;min-width:1em;display:flex;justify-content:center;align-self:center}.legend .lg svg{height:1em}
 .legend b{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:20px;color:var(--kob);min-width:1.4em}
 .small{color:var(--soft);font-size:14px;margin:12px 0 0}
 @media(max-width:600px){.corner .lbl{display:none}.ibtn{padding:0 13px}.nav{justify-content:center}.route{order:-1;flex-basis:100%;max-width:none}}
@@ -111,7 +113,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .recbtn.on i{border-radius:2px;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.35}}
 .wl{display:flex;flex-wrap:wrap;gap:6px;direction:rtl;max-height:260px;overflow:auto;padding:4px}
-.wl button{min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid var(--neb);background:transparent;font-family:'Markazi Text',serif;font-size:22px;line-height:1}
+.wl button{min-height:44px;padding:2px 10px;border-radius:12px;border:1.5px solid var(--neb);background:transparent;font-size:34px;line-height:0}.wl button svg{height:1em}
 .wl button.ok{background:var(--neb);border-color:var(--neb)}
 .wl button.now{border-color:var(--kob);box-shadow:0 0 0 2px var(--kob)}
 .status{text-align:center;font-size:14px;color:var(--soft);min-height:22px;margin-top:10px}
@@ -128,16 +130,18 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 
 <section class="hero" id="hero">
   <h1>Lies Arabisch, <span class="serif">Buchstabe für Buchstabe.</span></h1>
-  <p>Wähle die Buchstaben, die du schon kennst. Du bekommst nur Wörter aus dem Koran, die du damit lesen kannst.</p>
+  <p>Wähle die Buchstaben und Zeichen, die du schon kennst. Du bekommst nur Wörter aus dem Koran, die du damit lesen kannst – geschrieben wie im Mushaf, mit der Endung aus dem Vers.</p>
 </section>
 
 <section class="box" id="pickbox" aria-labelledby="h-pick">
   <div class="boxhead">
-    <div><h2 id="h-pick">Deine Buchstaben</h2><small>Tippe an, was in die Übung soll.</small></div>
+    <div><h2 id="h-pick">Deine Buchstaben</h2><small>Tippe an, welche Buchstaben und Zeichen in die Übung sollen.</small></div>
     <div class="pills"><button class="pill" id="all">Alle</button><button class="pill" id="none">Keine</button></div>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="key"><span><i style="background:var(--ink)"></i>Buchstabe</span><span><i style="background:var(--kob)"></i>dunkler Buchstabe</span><span><i style="background:var(--cor)"></i>Vokalzeichen</span></div>
+  <p class="sub">Zeichen</p>
+  <div class="grid sg" id="sgrid"></div>
+  <div class="key"><span><i style="background:var(--ink)"></i>Buchstabe</span><span><i style="background:var(--kob)"></i>dunkler Buchstabe</span><span><i style="background:var(--cor)"></i>Vokal- und Lesezeichen</span></div>
   <p class="count" id="count"></p>
 </section>
 
@@ -150,7 +154,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
   <details>
     <summary>So liest du die Umschrift</summary>
     <div class="legend" id="legend"></div>
-    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen. Doppelte Buchstaben (rabb) werden doppelt gesprochen. Die blauen Buchstaben sind die dunklen (emphatischen): Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
+    <p class="small">Umschrift nach der Deutschen Morgenländischen Gesellschaft (DMG). Ein Strich über dem Vokal (ā, ī, ū) heißt: lang sprechen. Doppelte Buchstaben (rabban) werden doppelt gesprochen. ʾ ist die Hamza (am Wortanfang nicht geschrieben). Die Endung (-un, -in, -an, -u, -i, -a) steht so, wie das Wort im Vers vorkommt. Die blauen Buchstaben sind die dunklen (emphatischen): Sie werden voll und dunkel gesprochen, auch der Vokal daneben klingt dunkler.</p>
   </details>
 </section>
 
@@ -173,19 +177,24 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206a"></script>
+<script src="woerter.js?v=20261206b"></script>
 <script>
 {
-const D=window.LESEN, W=D.words, G=D.letters, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0;
+const D=window.LESEN, W=D.words, G=D.letters, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0;
+document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${D.glyphs.map((d,i)=>`<path id="pg${i}" d="${d}"/>`).join('')}</defs></svg>`);
 // Buchstabe, Name, DMG-Zeichen, Hinweis
-const L=[['ا','Alif','ā','langes a'],['ب','Bāʾ','b',''],['ت','Tāʾ','t',''],['ث','Ṯāʾ','ṯ','wie engl. think'],['ج','Ǧīm','ǧ','dsch'],['ح','Ḥāʾ','ḥ','scharf gehaucht'],['خ','Ḫāʾ','ḫ','ch wie in Bach'],['د','Dāl','d',''],['ذ','Ḏāl','ḏ','wie engl. this'],['ر','Rāʾ','r','gerollt'],['ز','Zāy','z','stimmhaftes s'],['س','Sīn','s','scharfes s'],['ش','Šīn','š','sch'],['ص','Ṣād','ṣ','dunkles s'],['ض','Ḍād','ḍ','dunkles d'],['ط','Ṭāʾ','ṭ','dunkles t'],['ظ','Ẓāʾ','ẓ','dunkles ḏ'],['ع','ʿAin','ʿ','gepresst aus der Kehle'],['غ','Ġain','ġ','Zäpfchen-r'],['ف','Fāʾ','f',''],['ق','Qāf','q','tief im Rachen'],['ك','Kāf','k',''],['ل','Lām','l',''],['م','Mīm','m',''],['ن','Nūn','n',''],['ه','Hāʾ','h','immer hörbar'],['و','Wāw','w / ū',''],['ي','Yāʾ','y / ī','y wie dt. j'],['ة','Tāʾ marbūṭa','a','am Wortende']];
+const L=[['ا','Alif','ā','langes a'],['ب','Bāʾ','b',''],['ت','Tāʾ','t',''],['ث','Ṯāʾ','ṯ','wie engl. think'],['ج','Ǧīm','ǧ','dsch'],['ح','Ḥāʾ','ḥ','scharf gehaucht'],['خ','Ḫāʾ','ḫ','ch wie in Bach'],['د','Dāl','d',''],['ذ','Ḏāl','ḏ','wie engl. this'],['ر','Rāʾ','r','gerollt'],['ز','Zāy','z','stimmhaftes s'],['س','Sīn','s','scharfes s'],['ش','Šīn','š','sch'],['ص','Ṣād','ṣ','dunkles s'],['ض','Ḍād','ḍ','dunkles d'],['ط','Ṭāʾ','ṭ','dunkles t'],['ظ','Ẓāʾ','ẓ','dunkles ḏ'],['ع','ʿAin','ʿ','gepresst aus der Kehle'],['غ','Ġain','ġ','Zäpfchen-r'],['ف','Fāʾ','f',''],['ق','Qāf','q','tief im Rachen'],['ك','Kāf','k',''],['ل','Lām','l',''],['م','Mīm','m',''],['ن','Nūn','n',''],['ه','Hāʾ','h','immer hörbar'],['و','Wāw','w / ū',''],['ي','Yāʾ','y / ī','y wie dt. j'],['ة','Tāʾ marbūṭa','t / a','am Wortende'],['ى','Alif maqṣūra','ā','am Wortende']];
 const DARK=new Set('خصضغطقظ'), NAME=Object.fromEntries(L.map(x=>[x[0],x[1]]));
+const S=[['fatha','Fatḥa'],['kasra','Kasra'],['damma','Ḍamma'],['sukun','Sukūn'],['shadda','Šadda'],['tanwin','Tanwīn'],['hamza','Hamza'],['wasl','Hamzat al-waṣl'],['madda','Madda'],['alif','kleines Alif']];
+const SNAME=Object.fromEntries(S);
+const LET=L.filter(x=>D.used.includes(x[0]));
+const NM=c=>NAME[c]||(c==='ٱ'?'Alif waṣl':c==='أ'||c==='إ'?'Alif + Hamza':c==='ء'?'Hamza':c==='ؤ'?'Wāw + Hamza':c==='ئ'?'Hamza':c==='آ'?'Alif + Madda':'');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const store={get(k,d){try{const v=localStorage.getItem('pd-lesen-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pd-lesen-'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('pd-lesen2-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pd-lesen2-'+k,JSON.stringify(v))}catch(e){}}};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const svg=(x,p,label)=>{const pad=60,x0=x[0]-pad,w=x[1]-x[0]+2*pad;
-  return `<svg viewBox="${x0} ${Y0} ${w} ${YH}" style="width:${(w/YH).toFixed(3)}em" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${['n','d','v'].filter(k=>p[k]).map(k=>`<path class="${k}" d="${p[k]}"/>`).join('')}</svg>`};
+const svg=(x,p,label,y0=Y0,yh=YH)=>{const pad=15,x0=x[0]-pad,w=x[1]-x[0]+2*pad;
+  return `<svg viewBox="${x0} ${y0} ${w} ${yh}" style="width:${(w/yh).toFixed(3)}em" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${p.map(([g,x,y,c])=>`<use href="#pg${g}" x="${x}" y="${y}" class="${'ndv'[c]}"/>`).join('')}</svg>`};
 const wordSvg=w=>svg(w.x,w.p,w.a);
 const refLink=r=>{const [s,v]=r.split(':');return `<a href="https://quran.com/${s}/${v}" target="_blank" rel="noopener">Sure ${s}, Vers ${v}</a>`};
 
@@ -194,16 +203,21 @@ fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{
 
 /* ---------- Üben ---------- */
 let sel=new Set(store.get('sel',['ب','ت','ن','ي','ا','ل','د','ر','م']));
+let sgs=new Set(store.get('sg',['fatha','kasra','damma','sukun','tanwin']));
+const fits=(w,s=sel,g=sgs)=>w.set.every(c=>s.has(c))&&w.sg.every(c=>g.has(c));
 let always=store.get('always',false), list=[], idx=0, shown=false, split=false;
-function renderGrid(){$('grid').innerHTML=L.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${g}</span><span class="n">${n}</span></button>`).join('')}
+function renderGrid(){$('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${svg(C[g].x,C[g].p,'',-440,620)}</span><span class="n">${n}</span></button>`).join('');
+  $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${svg(C[k].x,C[k].p,'',-440,620)}</span><span class="n">${n}</span></button>`).join('')}
 function rebuild(){
-  store.set('sel',[...sel]);
-  list=shuffle(W.filter(w=>w.set.every(c=>sel.has(c))));idx=0;shown=false;split=false;
+  store.set('sel',[...sel]);store.set('sg',[...sgs]);
+  list=shuffle(W.filter(w=>fits(w)));idx=0;shown=false;split=false;
   const n=list.length;
-  $('count').innerHTML=sel.size?`<b>${n}</b> ${n===1?'Wort passt':'Wörter passen'} zu deinen ${sel.size} Buchstaben.`:'Noch keine Buchstaben gewählt.';
+  $('count').innerHTML=sel.size?`<b>${n}</b> ${n===1?'Wort passt':'Wörter passen'} zu deinen ${sel.size} Buchstaben und ${sgs.size} Zeichen.`:'Noch keine Buchstaben gewählt.';
   renderCard();
 }
-function suggestions(){return L.map(x=>x[0]).filter(g=>!sel.has(g)).map(g=>{const s=new Set(sel).add(g);return[g,W.filter(w=>w.set.every(c=>s.has(c))).length]}).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3)}
+function suggestions(){const a=LET.map(x=>x[0]).filter(g=>!sel.has(g)).map(g=>['l',g,W.filter(w=>fits(w,new Set(sel).add(g))).length]);
+  const b=S.map(x=>x[0]).filter(k=>!sgs.has(k)).map(k=>['s',k,W.filter(w=>fits(w,sel,new Set(sgs).add(k))).length]);
+  return [...a,...b].filter(x=>x[2]>0).sort((x,y)=>y[2]-x[2]).slice(0,4)}
 function routeDots(){
   const n=list.length,max=14,start=Math.max(0,Math.min(idx-6,n-max)),end=Math.min(n,start+max);let h=start>0?'<i class="more">…</i>':'';
   for(let i=start;i<end;i++)h+=`<i class="${i<idx?'done':i===idx?'now':''}"></i>`;
@@ -212,13 +226,13 @@ function routeDots(){
 function renderCard(){
   const p=$('practice');
   if(!list.length){const s=suggestions();
-    p.innerHTML=`<div class="stage"><div class="empty"><p>${sel.size?'Mit diesen Buchstaben gibt es noch kein Wort.':'Wähle oben ein paar Buchstaben.'}${s.length?' Nimm zum Beispiel dazu:':''}</p><div class="sug">${s.map(([g,c])=>`<button data-add="${g}"><span class="ar">${g}</span>${NAME[g]} · +${c} ${c===1?'Wort':'Wörter'}</button>`).join('')}</div></div></div>`;return}
+    p.innerHTML=`<div class="stage"><div class="empty"><p>${sel.size?'Mit diesen Buchstaben gibt es noch kein Wort.':'Wähle oben ein paar Buchstaben.'}${s.length?' Nimm zum Beispiel dazu:':''}</p><div class="sug">${s.map(([t,g,c])=>`<button data-add="${t}${g}">${t==='l'?`<span class="ar">${g}</span>${NAME[g]}`:SNAME[g]} · +${c} ${c===1?'Wort':'Wörter'}</button>`).join('')}</div></div></div>`;return}
   const w=list[idx],open=shown||always,hasAudio=AUDIO.has(w.id);
   p.innerHTML=`<div class="stage" id="stage">
     <div class="corner r"><button class="ibtn" id="split" aria-pressed="${split}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h5M15 12h5M9 8l-3 4 3 4M15 8l3 4-3 4"/></svg><span class="lbl">Buchstaben trennen</span></button></div>
     ${hasAudio?`<div class="corner l"><button class="ibtn" id="play" aria-label="Anhören"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl">Anhören</span></button></div>`:''}
     <div class="word${split?' off':''}" id="word">${wordSvg(w)}</div>
-    <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(c=>`<span class="cl">${svg(G[c].x,G[c].p)}<span class="nm">${NAME[c[0]]||''}</span></span>`).join('')}</div>
+    <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(c=>`<span class="cl">${svg(G[c].x,G[c].p)}<span class="nm">${NM(c[0])}</span></span>`).join('')}</div>
     <div class="hint" id="hint"></div>
   </div>
   <div class="answer">${open?`<div class="tr">${esc(w.t)}</div><div class="mean">${esc(w.d)}</div><div class="ref">im Koran z. B. ${refLink(w.r)}</div>`:`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
@@ -261,7 +275,7 @@ function renderRec(){
   $('rplay').disabled=!recs[w.id];
   const n=Object.keys(recs).length;
   $('wlsum').textContent=`Alle Wörter · ${n} von ${W.length} aufgenommen`;
-  $('wl').innerHTML=W.map((x,i)=>`<button data-ri="${i}" class="${recs[x.id]?'ok':''}${i===ri?' now':''}" title="${esc(x.t)}">${esc(x.a)}</button>`).join('');
+  $('wl').innerHTML=W.map((x,i)=>`<button data-ri="${i}" class="${recs[x.id]?'ok':''}${i===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
   $('rstatus').textContent=recs[w.id]?'Aufgenommen ✓ – du kannst es jederzeit neu aufnehmen.':'Noch keine Aufnahme.';
 }
 async function toggleRec(){
@@ -302,12 +316,13 @@ let wipeArmed=false;
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
-  if(t.classList.contains('chip')){const g=t.dataset.g;sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild();return}
-  if(t.dataset.add){sel.add(t.dataset.add);renderGrid();rebuild();return}
+  if(t.dataset.g){const g=t.dataset.g;sel.has(g)?sel.delete(g):sel.add(g);t.setAttribute('aria-pressed',sel.has(g));rebuild();return}
+  if(t.dataset.s){const k=t.dataset.s;sgs.has(k)?sgs.delete(k):sgs.add(k);t.setAttribute('aria-pressed',sgs.has(k));rebuild();return}
+  if(t.dataset.add){const v=t.dataset.add;(v[0]==='l'?sel:sgs).add(v.slice(1));renderGrid();rebuild();return}
   if(t.dataset.ri){ri=+t.dataset.ri;renderRec();return}
   switch(t.id){
-    case'all':sel=new Set(L.map(x=>x[0]));renderGrid();rebuild();break;
-    case'none':sel=new Set();renderGrid();rebuild();break;
+    case'all':sel=new Set(LET.map(x=>x[0]));sgs=new Set(S.map(x=>x[0]));renderGrid();rebuild();break;
+    case'none':sel=new Set();sgs=new Set();renderGrid();rebuild();break;
     case'always':always=!always;store.set('always',always);t.setAttribute('aria-pressed',always);renderCard();break;
     case'reveal':shown=true;renderCard();break;
     case'split':toggleSplit();break;
@@ -331,7 +346,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();shown||always?toggleSplit():$('reveal').click()}
 });
 
-$('legend').innerHTML=L.map(([g,,s,h])=>`<span><span class="ar${DARK.has(g)?' dk':''}">${g}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
+$('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${svg(C[g].x,C[g].p,'',-440,620)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
 if(REC){
   ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';
