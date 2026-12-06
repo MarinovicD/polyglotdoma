@@ -26,14 +26,46 @@ COLOR_V = set(SIGN) - {'ء', 'ٔ', 'ٕ', 'ٱ'}   # Hamza und Waṣl gehören zum
 BASE = {'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ؤ': 'و', 'ئ': None, 'ء': None}
 DARK = set('خصضغطقظ')
 
-def shape(text):
+HEAVY = set('خصضغطقظ')
+CL = re.compile('[^\u064B-\u065F\u0670\u06E1][\u064B-\u065F\u0670\u06E1]*')
+def vowel(marks):
+    if set(marks) & {'\u064E', '\u064F', '\u064B', '\u064C', '\u0657', '\u065E'}: return 'a'   # Fatḥa/Ḍamma (auch Tanwīn)
+    if set(marks) & {'\u0650', '\u064D', '\u0656'}: return 'i'
+    if '\u0670' in marks: return 'a'
+    return None
+def heavy_r(text):
+    """Stellen der Rāʾ, die nach Tajwīd (Ḥafṣ) dunkel gesprochen werden"""
+    cls = [(m.start(), m.group(0)[0], m.group(0)[1:]) for m in CL.finditer(text)]
+    out = set()
+    for k, (pos, b, mk) in enumerate(cls):
+        if b != 'ر': continue
+        v = vowel(mk)
+        if v: (out.add(pos) if v == 'a' else None); continue
+        # Rāʾ mit Sukūn: nach dem Vokal davor
+        j = k - 1
+        while j >= 0:
+            pb, pm = cls[j][1], cls[j][2]
+            if pb == '\u0671': out.add(pos); break            # Kasra nur durch Hamzat al-waṣl -> dunkel
+            pv = vowel(pm)
+            if pv == 'a': out.add(pos); break
+            if pv == 'i':
+                nxt = cls[k + 1][1] if k + 1 < len(cls) else ''
+                if nxt in HEAVY: out.add(pos)                 # dunkler Buchstabe folgt im selben Wort
+                break
+            if pb in 'اى' and not pm: out.add(pos); break   # langes ā davor
+            if pb == 'و' and not pm and j > 0 and vowel(cls[j - 1][2]) == 'a' and '\u064F' in cls[j - 1][2]: out.add(pos); break
+            if pb == 'ي' and not pm: break                    # langes ī davor -> hell
+            j -= 1
+    return out
+
+def shape(text, heavy=frozenset()):
     b = hb.Buffer(); b.add_str(text); b.guess_segment_properties()
     b.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS
     hb.shape(font, b, {})
     x = 0; out = []
     for inf, pos in zip(b.glyph_infos, b.glyph_positions):
         ch = text[inf.cluster]
-        cls = 'v' if ch in COLOR_V else ('d' if ch in DARK else 'n')
+        cls = 'v' if ch in COLOR_V else ('d' if (ch in DARK or inf.cluster in heavy) else 'n')
         out.append((order[inf.codepoint], x + pos.x_offset, pos.y_offset, cls))
         x += pos.x_advance
     return out
@@ -63,19 +95,22 @@ Y = [0, 0]
 def track(b):
     Y[0] = min(Y[0], b[1]); Y[1] = max(Y[1], b[3])
 
-def glyph(text):
-    p, b = paths(shape(text)); track(b)
+def glyph(text, heavy=frozenset()):
+    p, b = paths(shape(text, heavy)); track(b)
     return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 
 words, ids, G = [], set(), {}
 for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8'):
     if not line.strip() or line.startswith('#'): continue
     a, t, d, ref = line.rstrip('\n').split('\t')
-    w = glyph(a)
-    # einzelne Buchstaben: Grundbuchstabe + seine Zeichen
-    seps = re.findall('[^ً-ٰٟۡ][ً-ٰٟۡ]*', a)
-    for c in seps:
-        if c not in G: G[c] = glyph(c)
+    hr = heavy_r(a)
+    w = glyph(a, hr)
+    # einzelne Buchstaben: Grundbuchstabe + seine Zeichen; dunkles Rāʾ bekommt eigenen Schlüssel mit *
+    seps = []
+    for m in CL.finditer(a):
+        c = m.group(0); key = c + '*' if m.start() in hr else c
+        if key not in G: G[key] = glyph(c, frozenset({0}) if key.endswith('*') else frozenset())
+        seps.append(key)
     letters, signs = set(), set()
     for ch in unicodedata.normalize('NFC', a):
         if ch in SIGN: signs.add(SIGN[ch])
