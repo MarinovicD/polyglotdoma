@@ -132,6 +132,9 @@ words, ids, G = [], set(), {}
 for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8'):
     if not line.strip() or line.startswith('#'): continue
     a, t, d, ref = line.rstrip('\n').split('\t')
+    # Tanwīn einheitlich wie im Anfängerunterricht (Wunsch des Gründers): Ḍammatān als zwei Ḍammas nebeneinander,
+    # Fatḥatān/Kasratān übereinander – keine Tajwīd-Varianten
+    a = a.replace('\u064C', '\u065E').replace('\u0657', '\u064B').replace('\u0656', '\u064D')
     hr = heavy_r(a)
     w = glyph(a, hr)
     # einzelne Buchstaben: Grundbuchstabe + seine Zeichen; dunkles Rāʾ bekommt eigenen Schlüssel mit *
@@ -156,7 +159,7 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
 
 # Kacheln der Auswahl, ebenfalls in der Mushaf-Schrift
 CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
-for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'لَٰ'}.items():
+for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٞ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'مَٰ'}.items():
     CHIPS[k] = glyph(s, single=True)
 # Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
 p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
