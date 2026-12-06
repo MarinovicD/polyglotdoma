@@ -22,7 +22,11 @@ HAMZA_G = {CMAP[c] for c in (0x0654, 0x0655) if c in CMAP}
 S = 0.25
 # keine gestapelten Ligaturen (z. B. نخ, بج übereinander) – für Anfänger jeder Buchstabe in seiner Grundform (Wunsch des Gründers);
 # Lām-Alif (rlig) bleibt
-FEATS = {'calt': False, 'liga': False}
+# Die Lām-Alif-Ligatur steckt in dieser Schrift in `calt` – deshalb `calt` nur an den Stellen ل + (Zeichen) + Alif einschalten
+LAM_ALIF = re.compile('ل[\u064B-\u065F\u0670\u06E1]*[اأإآٱ]')
+def feats(text):
+    r = [(m.start(), m.end(), True) for m in LAM_ALIF.finditer(text)]
+    return {'liga': False, 'calt': r or False}
 
 # Zeichen → Gruppe für die Auswahl
 SIGN = {'َ': 'fatha', 'ِ': 'kasra', 'ُ': 'damma', 'ۡ': 'sukun', 'ْ': 'sukun', 'ّ': 'shadda',
@@ -67,7 +71,7 @@ def heavy_r(text):
 def shape(text, heavy=frozenset()):
     b = hb.Buffer(); b.add_str(text); b.guess_segment_properties()
     b.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS
-    hb.shape(font, b, FEATS)
+    hb.shape(font, b, feats(text))
     marks = sum(1 for c in text if c in COLOR_V)
     if sum(2 if order[i.codepoint].startswith('afii57457_') else 1 for i in b.glyph_infos if GDEF.get(order[i.codepoint]) == 3) < marks:
         # die Schrift hat ein Zeichen in den Buchstaben eingebaut (z. B. رۡ) – dann ohne Kontextformen setzen
@@ -112,7 +116,7 @@ DAGGER = CMAP.get(0x0670)
 def gbox(g, x, y):
     bp = BoundsPen(gs); gs[g].draw(TransformPen(bp, (1, 0, 0, 1, x, y))); return bp.bounds
 
-def lift_dagger(gl):
+def lift_dagger(gl, always=True):
     """Einzeln gesetzt legt die Schrift das kleine Alif in die Fatḥa – dann darüber anheben"""
     gl = list(gl)
     for k, (g, x, y, c) in enumerate(gl):
@@ -121,7 +125,8 @@ def lift_dagger(gl):
         for j, (g2, x2, y2, c2) in enumerate(gl):
             if j == k or GDEF.get(g2) != 3 or g2 == DAGGER: continue
             ob = gbox(g2, x2, y2)
-            if ob and db and ob[1] > 0:   # immer mittig über das obere Zeichen
+            hit = ob and db and ob[0] < db[2] and db[0] < ob[2] and ob[1] < db[3] and db[1] < ob[3]
+            if ob and db and ob[1] > 0 and (always or hit):   # einzeln: immer mittig über das obere Zeichen; im Wort nur bei Überschneidung
                 gl[k] = (g, x2 + ((ob[0] + ob[2]) / 2 - x2) - (db[0] + db[2]) / 2 + x, y + (ob[3] - db[1]) + 60, c)
     return gl
 
@@ -141,7 +146,7 @@ def dot_yeh(gl):
 
 def glyph(text, heavy=frozenset(), single=False):
     gl = shape(text, heavy)
-    if single: gl = dot_yeh(lift_dagger(gl))
+    gl = dot_yeh(lift_dagger(gl)) if single else lift_dagger(gl, False)
     p, b = paths(gl); track(b)
     return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 

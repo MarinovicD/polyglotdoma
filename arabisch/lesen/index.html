@@ -106,6 +106,13 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .small{color:var(--soft);font-size:14px;margin:12px 0 0}
 @media(max-width:600px){.corner .lbl{display:none}.ibtn{padding:0 13px}.nav{justify-content:center}.route{order:-1;flex-basis:100%;max-width:none}}
 
+.ans3{height:112px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:14px;text-align:center}
+.ans3 .reveal{grid-column:1/-1;justify-self:center}
+.ans3 .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.fbx{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;border-radius:22px;border:1.5px solid var(--neb);background:var(--card);font-weight:700}
+.fbx span{font-size:26px;line-height:1}.fbx small{font-size:11px;line-height:1.15;font-weight:600}
+.fbx.ok{border-color:var(--kob);color:var(--kob)}.fbx.no{border-color:var(--cor);color:#B5432C}
+.fbx:disabled{opacity:.35}
 .fb{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:14px;color:var(--soft)}
 .fb button{min-height:44px;padding:0 18px;border-radius:99px;border:1.5px solid var(--neb);background:var(--card);font-weight:600}
 .fb .ok{border-color:var(--kob);color:var(--kob)}.fb .no{border-color:var(--cor);color:#B5432C}
@@ -231,7 +238,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206n"></script>
+<script src="woerter.js?v=20261207a"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -327,8 +334,11 @@ function renderCard(){
     <div class="sep${split?' on':''}" id="sep" aria-hidden="${!split}">${w.sep.map(i=>`<span class="cl">${svg(G[i].x,G[i].p)}<span class="nm">${NM(G[i].c)}</span></span>`).join('')}</div>
     <div class="hint" id="hint"></div>
   </div>
-  <div class="answer">${open?`<div class="tr">${esc(w.t)}</div>${w.ok?`<div class="mean">${esc(w.d)}</div>`:''}<div class="ref">im Koran z. B. ${refLink(w.r)}</div>`:`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
-  ${open&&!w.done?`<div class="fb"><span>Wie lief es?</span><button data-fb="1" class="ok">Richtig gelesen</button><button data-fb="0" class="no">Nicht ganz</button></div>`:''}
+  <div class="ans3">${open?`
+    <button class="fbx no" data-fb="0" ${w.done?'disabled':''}><span aria-hidden="true">✗</span><small>Nicht ganz</small></button>
+    <div class="mid"><div class="tr">${esc(w.t)}</div>${w.ok?`<div class="mean">${esc(w.d)}</div>`:''}</div>
+    <button class="fbx ok" data-fb="1" ${w.done?'disabled':''}><span aria-hidden="true">✓</span><small>Richtig gelesen</small></button>`
+    :`<button class="reveal" id="reveal">Umschrift zeigen</button>`}</div>
   <div class="nav">
     <div class="pills"><button class="pill" id="prev" ${hpos>0?'':'disabled'}>← Zurück</button></div>
     <button class="go" id="next">Nächstes Wort</button>
@@ -502,12 +512,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206n';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207a';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261206n';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207a';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
