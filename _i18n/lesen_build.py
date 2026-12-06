@@ -20,6 +20,9 @@ GDEF = tt['GDEF'].table.GlyphClassDef.classDefs
 CMAP = tt.getBestCmap()
 HAMZA_G = {CMAP[c] for c in (0x0654, 0x0655) if c in CMAP}
 S = 0.25
+# keine gestapelten Ligaturen (z. B. نخ, بج übereinander) – für Anfänger jeder Buchstabe in seiner Grundform (Wunsch des Gründers);
+# Lām-Alif (rlig) bleibt
+FEATS = {'calt': False, 'liga': False}
 
 # Zeichen → Gruppe für die Auswahl
 SIGN = {'َ': 'fatha', 'ِ': 'kasra', 'ُ': 'damma', 'ۡ': 'sukun', 'ْ': 'sukun', 'ّ': 'shadda',
@@ -64,7 +67,7 @@ def heavy_r(text):
 def shape(text, heavy=frozenset()):
     b = hb.Buffer(); b.add_str(text); b.guess_segment_properties()
     b.cluster_level = hb.BufferClusterLevel.MONOTONE_CHARACTERS
-    hb.shape(font, b, {})
+    hb.shape(font, b, FEATS)
     marks = sum(1 for c in text if c in COLOR_V)
     if sum(2 if order[i.codepoint].startswith('afii57457_') else 1 for i in b.glyph_infos if GDEF.get(order[i.codepoint]) == 3) < marks:
         # die Schrift hat ein Zeichen in den Buchstaben eingebaut (z. B. رۡ) – dann ohne Kontextformen setzen
@@ -122,9 +125,23 @@ def lift_dagger(gl):
                 gl[k] = (g, x2 + ((ob[0] + ob[2]) / 2 - x2) - (db[0] + db[2]) / 2 + x, y + (ob[3] - db[1]) + 60, c)
     return gl
 
+YEH_ISO, YEH_DOTLESS = CMAP.get(0x064A), 'afii57449'
+def dot_yeh(gl):
+    """Einzeln gesetztes Yāʾ ist im Mushaf punktlos – in der getrennten Ansicht mit zwei Punkten (Wunsch des Gründers);
+    Zeichen unter dem Buchstaben (Kasra) rutschen dafür nach unten"""
+    out = []
+    for g, x, y, c in gl:
+        if g == YEH_ISO:
+            out += [(YEH_DOTLESS, x, y, c), ('d2', x + 450, y - 600, c)]
+        else:
+            out.append((g, x, y, c))
+    if len(out) != len(gl):
+        out = [(g, x, y - 330, c) if GDEF.get(g) == 3 and gbox(g, x, y) and gbox(g, x, y)[3] < 100 else (g, x, y, c) for g, x, y, c in out]
+    return out
+
 def glyph(text, heavy=frozenset(), single=False):
     gl = shape(text, heavy)
-    if single: gl = lift_dagger(gl)
+    if single: gl = dot_yeh(lift_dagger(gl))
     p, b = paths(gl); track(b)
     return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 
