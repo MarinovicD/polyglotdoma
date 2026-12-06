@@ -115,7 +115,8 @@ for lemma, mean, gen in rows:
             if art and gen == 'a': continue
             n_pre = len(pre) - (2 if art else 0)
             disp = strip_prefix(orig, n_pre)
-            disp = re.sub('[ۖ-ۜ۞۩]', '', disp)
+            disp = re.sub('[\u06D6-\u06DC\u06DE\u06E9]', '', disp)
+            disp = disp.replace(MADDA, '')   # Madda als Tajwīd-Verlängerung (z. B. مَآءٗ) – für Leseanfänger weglassen (Wunsch des Gründers)
             bad = {ch for ch in u.normalize('NFD', disp) if 0x064B <= ord(ch) <= 0x06ED and ch not in OK_MARKS and ch != WASL}
             if bad: continue
             first = re.match('.[\u064B-\u065F\u0670]*', u.normalize('NFD', disp)).group(0)

@@ -94,10 +94,14 @@ for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8')
 CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةى'}
 for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'لَٰ'}.items():
     CHIPS[k] = glyph(s)
+# Yāʾ allein ist im Mushaf punktlos – für die Kachel mit Punkten (Wunsch des Gründers): ى + zwei Punkte der Schrift
+p_, b_ = paths([('afii57449', 0, 0, 'n'), ('d2', 450, -600, 'n')]); track(b_)
+CHIPS['ي'] = {'x': [round(b_[0]), round(b_[2])], 'y': [round(b_[1]), round(b_[3])], 'p': p_}
 used = {c for w in words for c in w['set']}
+used_s = {c for w in words for c in w['sg']}
 meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12}
 out = os.path.join(ROOT, 'arabisch/lesen/woerter.js')
 with open(out, 'w', encoding='utf8') as f:
     f.write('// erzeugt von _i18n/lesen_build.py – nicht von Hand ändern\n')
-    f.write('window.LESEN=' + json.dumps({'meta': meta, 'glyphs': GLY, 'words': words, 'letters': G, 'chips': CHIPS, 'used': sorted(used)}, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    f.write('window.LESEN=' + json.dumps({'meta': meta, 'glyphs': GLY, 'words': words, 'letters': G, 'chips': CHIPS, 'used': sorted(used), 'usedS': sorted(used_s)}, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(len(words), 'Wörter', meta, os.path.getsize(out) // 1024, 'KB; Buchstaben:', ''.join(sorted(used)))
