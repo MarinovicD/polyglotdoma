@@ -47,7 +47,7 @@ svg .n{fill:var(--ink)}svg .d{fill:var(--kob)}svg .v{fill:var(--cor)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;direction:rtl}
 .chip{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:92px;border-radius:18px;border:1.5px solid var(--neb);background:transparent;padding:4px 2px 6px;transition:background .18s,border-color .18s,transform .12s}
 .chip:active{transform:scale(.96)}
-.chip .g{font-size:50px;line-height:0;height:1em;display:flex;align-items:center}
+.chip .g{font-size:54px;line-height:0;height:1em;display:flex;align-items:center}
 .chip .g svg{height:1em;display:block}
 .chip[aria-pressed=true] svg .n,.chip[aria-pressed=true] svg .d{fill:var(--bg)}.chip[aria-pressed=true] svg .v{fill:#F6A48F}
 .sub{font-size:16px;font-weight:700;margin:22px 0 10px}
@@ -177,7 +177,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261206b"></script>
+<script src="woerter.js?v=20261206c"></script>
 <script>
 {
 const D=window.LESEN, W=D.words, G=D.letters, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0;
@@ -206,8 +206,8 @@ let sel=new Set(store.get('sel',['ب','ت','ن','ي','ا','ل','د','ر','م']))
 let sgs=new Set(store.get('sg',['fatha','kasra','damma','sukun','tanwin']));
 const fits=(w,s=sel,g=sgs)=>w.set.every(c=>s.has(c))&&w.sg.every(c=>g.has(c));
 let always=store.get('always',false), list=[], idx=0, shown=false, split=false;
-function renderGrid(){$('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${svg(C[g].x,C[g].p,'',-440,620)}</span><span class="n">${n}</span></button>`).join('');
-  $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${svg(C[k].x,C[k].p,'',-440,620)}</span><span class="n">${n}</span></button>`).join('')}
+function renderGrid(){$('grid').innerHTML=LET.map(([g,n])=>`<button class="chip${DARK.has(g)?' dk':''}" data-g="${g}" aria-pressed="${sel.has(g)}" aria-label="${n}"><span class="g">${svg(C[g].x,C[g].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><span class="n">${n}</span></button>`).join('');
+  $('sgrid').innerHTML=S.map(([k,n])=>`<button class="chip" data-s="${k}" aria-pressed="${sgs.has(k)}" aria-label="${n}"><span class="g">${svg(C[k].x,C[k].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><span class="n">${n}</span></button>`).join('')}
 function rebuild(){
   store.set('sel',[...sel]);store.set('sg',[...sgs]);
   list=shuffle(W.filter(w=>fits(w)));idx=0;shown=false;split=false;
@@ -346,7 +346,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key===' '&&!e.target.closest('button')){e.preventDefault();shown||always?toggleSplit():$('reveal').click()}
 });
 
-$('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${svg(C[g].x,C[g].p,'',-440,620)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
+$('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${svg(C[g].x,C[g].p,'',D.meta.cy0,D.meta.cy1-D.meta.cy0)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
 if(REC){
   ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';

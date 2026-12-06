@@ -65,7 +65,7 @@ def track(b):
 
 def glyph(text):
     p, b = paths(shape(text)); track(b)
-    return {'x': [round(b[0]), round(b[2])], 'p': p}
+    return {'x': [round(b[0]), round(b[2])], 'y': [round(b[1]), round(b[3])], 'p': p}
 
 words, ids, G = [], set(), {}
 for line in open(os.path.join(ROOT, '_i18n/lesen_woerter.tsv'), encoding='utf8'):
@@ -95,7 +95,7 @@ CHIPS = {g: glyph(g) for g in 'ابتثجحخدذرزسشصضطظعغفقكلم�
 for k, s in {'fatha': 'بَ', 'kasra': 'بِ', 'damma': 'بُ', 'sukun': 'بۡ', 'shadda': 'بّ', 'tanwin': 'بٌ', 'hamza': 'ء', 'wasl': 'ٱ', 'madda': 'آ', 'alif': 'هَٰ'}.items():
     CHIPS[k] = glyph(s)
 used = {c for w in words for c in w['set']}
-meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15}
+meta = {'y0': round(Y[0]) - 15, 'y1': round(Y[1]) + 15, 'cy0': min(c['y'][0] for c in CHIPS.values()) - 12, 'cy1': max(c['y'][1] for c in CHIPS.values()) + 12}
 out = os.path.join(ROOT, 'arabisch/lesen/woerter.js')
 with open(out, 'w', encoding='utf8') as f:
     f.write('// erzeugt von _i18n/lesen_build.py – nicht von Hand ändern\n')
