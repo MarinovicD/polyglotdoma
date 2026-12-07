@@ -236,6 +236,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
     <button class="pill" id="rprev">← Zurück</button>
     <button class="recbtn" id="rec"><i></i><span>Aufnehmen</span></button>
     <button class="pill" id="rplay" disabled>Anhören</button>
+    <button class="pill" id="rdel" disabled>Aufnahme löschen</button>
     <button class="pill" id="rnext">Weiter →</button>
   </div>
   <p class="status" id="rstatus"></p>
@@ -244,7 +245,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207h"></script>
+<script src="woerter.js?v=20261207i"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -398,7 +399,7 @@ function renderRec(){
   const st=PRUEF[w.a0]?PRUEF[w.a0].s:(w.ok?'ok':'');
   $('rvst').textContent=st==='ok'?'geprüft':st==='ed'?'bearbeitet':'ungeprüft';$('rvst').className='rvst '+st;
   $('rvf').hidden=true;$('rvb').hidden=false;
-  $('rplay').disabled=!recs[w.id];
+  $('rplay').disabled=!recs[w.id];$('rdel').disabled=!recs[w.id];$('rdel').textContent='Aufnahme löschen';delArmed=false;
   const all=W.filter(x=>scope==='all'||x.k);
   $('wlsum').textContent=`${RW.length} Wörter · ${all.filter(x=>recs[x.id]).length} von ${all.length} aufgenommen · ${all.filter(reviewed).length} geprüft`;
   page=Math.floor(ri/200);const a=page*200,b=Math.min(RW.length,a+200);
@@ -436,11 +437,26 @@ async function toggleRec(){
   mr=new MediaRecorder(stream,MIME?{mimeType:MIME}:{});
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   mr.onstop=async()=>{clearTimeout(timer);btn.classList.remove('on');btn.lastElementChild.textContent='Aufnehmen';
+    // Mikrofon gleich wieder freigeben – solange es offen ist, spielt das iPhone nur leise über die Hörmuschel ab
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
     const blob=new Blob(chunks,{type:mr.mimeType||MIME});recs[w.id]=blob;await tx('readwrite',s=>s.put(blob,w.id));renderRec();playRec()};
   mr.start();btn.classList.add('on');btn.lastElementChild.textContent='Stopp';$('rstatus').textContent='Aufnahme läuft …';
   timer=setTimeout(()=>mr.state==='recording'&&mr.stop(),8000);
 }
-function playRec(){const w=RW[ri];const b=w&&recs[w.id];if(!b)return;recPlayer&&recPlayer.pause();recPlayer=new Audio(URL.createObjectURL(b));recPlayer.play().catch(()=>{})}
+// Anhören lauter: Aufnahme auf volle Lautstärke angehoben abspielen (die MP3s für die Seite gleiche ich beim Einspielen ohnehin an)
+let actx=null,asrc=null;
+async function playRec(){
+  const w=RW[ri];const b=w&&recs[w.id];if(!b)return;
+  recPlayer&&recPlayer.pause();if(asrc){try{asrc.stop()}catch(e){}asrc=null}
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
+    const buf=await actx.decodeAudioData(await b.arrayBuffer());
+    let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v}}
+    const g=actx.createGain();g.gain.value=peak>0?Math.min(12,0.95/peak):1;
+    asrc=actx.createBufferSource();asrc.buffer=buf;asrc.connect(g).connect(actx.destination);asrc.start();
+  }catch(e){recPlayer=new Audio(URL.createObjectURL(b));recPlayer.volume=1;recPlayer.play().catch(()=>{})}
+}
+let delArmed=false;
 function pruefTsv(){
   const rows=W.filter(w=>PRUEF[w.a0]).map(w=>[w.a0,PRUEF[w.a0].d,PRUEF[w.a0].s==='ed'?'bearbeitet':'bestätigt',w.d,w.t,w.r].join('\t'));
   return '# Wort\tBedeutung (geprüft)\tStatus\tvorherige Bedeutung\tUmschrift\tStelle\n'+rows.join('\n')+'\n'}
@@ -490,6 +506,7 @@ document.addEventListener('click',e=>{
     case'next':nextWord();break;
     case'rec':toggleRec();break;
     case'rplay':playRec();break;
+    case'rdel':if(!delArmed){delArmed=true;t.textContent='Wirklich löschen?';setTimeout(()=>{if(delArmed){delArmed=false;t.textContent='Aufnahme löschen'}},4000)}else{const w=RW[ri];delete recs[w.id];tx('readwrite',s_=>s_.delete(w.id)).then(()=>{renderRec();$('rstatus').textContent='Aufnahme gelöscht. Du kannst das Wort neu aufnehmen.'})}break;
     case'rprev':step(-1);break;
     case'rnext':step(1);break;
     case'rvok':review('ok',meaning(RW[ri]));break;
@@ -519,12 +536,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207h';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207i';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207h';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207i';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
