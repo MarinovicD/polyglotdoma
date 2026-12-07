@@ -17,6 +17,9 @@
 /* DMG-Zeichen, die den Schriften fehlen – aus ihren eigenen Formen zusammengesetzt (_i18n/dmg_schrift.py) */
 @font-face{font-family:'Instrument Serif';font-style:italic;font-display:swap;src:url(../../assets/fonts/instrument-serif-dmg-400-italic.woff2) format('woff2');unicode-range:U+1E25,U+1E63,U+1E0D,U+1E6D,U+1E93,U+1E2B,U+1E6F,U+1E0F,U+01E7,U+1E24,U+1E62,U+1E0C,U+1E6C,U+1E92,U+1E2A,U+1E6E,U+1E0E,U+01E6,U+02BF,U+02BE}
 @font-face{font-family:'Bricolage Grotesque';font-weight:200 800;font-display:swap;src:url(../../assets/fonts/bricolage-grotesque-dmg.woff2) format('woff2');unicode-range:U+1E25,U+1E63,U+1E0D,U+1E6D,U+1E93,U+1E2B,U+1E6F,U+1E0F,U+01E7,U+1E24,U+1E62,U+1E0C,U+1E6C,U+1E92,U+1E2A,U+1E6E,U+1E0E,U+01E6,U+02BF,U+02BE}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-display:swap;src:url(../../assets/fonts/instrument-serif-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-display:swap;src:url(../../assets/fonts/instrument-serif-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-display:swap;src:url(../../assets/fonts/instrument-serif-dmg-400-normal.woff2) format('woff2');unicode-range:U+1E25,U+1E63,U+1E0D,U+1E6D,U+1E93,U+1E2B,U+1E6F,U+1E0F,U+01E7,U+1E24,U+1E62,U+1E0C,U+1E6C,U+1E92,U+1E2A,U+1E6E,U+1E0E,U+01E6,U+02BF,U+02BE}
 @font-face{font-family:'Markazi Text';font-weight:400 700;font-display:swap;src:url(../../assets/fonts/markazi-text-arabic-wght-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFF}
 :root{--bg:#F4F6FB;--card:#fff;--ink:#0E1B4D;--kob:#1D3A9A;--mid:#4A68C2;--aq:#9FB3E3;--neb:#D5DEF3;--soft:#4F5B86;--cor:#D9573D;--mes:#B88A4A}
 *{box-sizing:border-box;min-width:0}
@@ -82,7 +85,7 @@ svg .n{fill:var(--ink)}svg .d{fill:var(--mid)}svg .v{fill:var(--cor)}
 .cl .nm{font-size:13px;line-height:1;color:var(--soft);margin-top:-.08em;white-space:nowrap}
 .hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:var(--soft)}
 .answer{min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:14px;text-align:center}
-.tr{font-family:'Instrument Serif',serif;font-style:italic;font-size:34px;color:var(--kob);line-height:1.1}
+.tr{font-family:'Instrument Serif',serif;font-style:normal;font-size:34px;color:var(--kob);line-height:1.1}
 .mean{font-size:16px}
 .ref{font-size:13px;color:var(--soft)}
 .ref a{color:inherit}
@@ -105,7 +108,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 18px;margin-top:12px}
 .legend span{display:flex;gap:10px;align-items:baseline}
 .legend .lg{font-size:34px;line-height:0;min-width:1em;display:flex;justify-content:center;align-self:center}.legend .lg svg{height:1em}
-.legend b{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400;font-size:20px;color:var(--kob);min-width:1.4em}
+.legend b{font-family:'Instrument Serif',serif;font-style:normal;font-weight:400;font-size:20px;color:var(--kob);min-width:1.4em}
 .small{color:var(--soft);font-size:14px;margin:12px 0 0}
 @media(max-width:600px){.corner .lbl{display:none}.ibtn{padding:0 13px}.nav{justify-content:center}.route{order:-1;flex-basis:100%;max-width:none}}
 
@@ -241,7 +244,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207g"></script>
+<script src="woerter.js?v=20261207h"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -516,12 +519,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207g';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207h';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207g';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207h';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);

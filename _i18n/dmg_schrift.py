@@ -119,3 +119,4 @@ def build(files, out_name, family, inst=None, below_gap=70):
 build(['instrument-serif-latin-400-italic.woff2', 'instrument-serif-latin-ext-400-italic.woff2'], 'instrument-serif-dmg-400-italic.woff2', 'Instrument Serif DMG')
 build(['bricolage-grotesque-latin-opsz-normal.woff2', 'bricolage-grotesque-latin-ext-opsz-normal.woff2'], 'bricolage-grotesque-dmg.woff2', 'Bricolage Grotesque DMG',
       inst={'wght': 450, 'opsz': 14})
+build(['instrument-serif-latin-400-normal.woff2', 'instrument-serif-latin-ext-400-normal.woff2'], 'instrument-serif-dmg-400-normal.woff2', 'Instrument Serif DMG Upright')
