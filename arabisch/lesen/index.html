@@ -245,7 +245,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207i"></script>
+<script src="woerter.js?v=20261207j"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -399,7 +399,7 @@ function renderRec(){
   const st=PRUEF[w.a0]?PRUEF[w.a0].s:(w.ok?'ok':'');
   $('rvst').textContent=st==='ok'?'geprüft':st==='ed'?'bearbeitet':'ungeprüft';$('rvst').className='rvst '+st;
   $('rvf').hidden=true;$('rvb').hidden=false;
-  $('rplay').disabled=!recs[w.id];$('rdel').disabled=!recs[w.id];$('rdel').textContent='Aufnahme löschen';delArmed=false;
+  $('rplay').disabled=!recs[w.id];if(recs[w.id])prepLoud(w.id);$('rdel').disabled=!recs[w.id];$('rdel').textContent='Aufnahme löschen';delArmed=false;
   const all=W.filter(x=>scope==='all'||x.k);
   $('wlsum').textContent=`${RW.length} Wörter · ${all.filter(x=>recs[x.id]).length} von ${all.length} aufgenommen · ${all.filter(reviewed).length} geprüft`;
   page=Math.floor(ri/200);const a=page*200,b=Math.min(RW.length,a+200);
@@ -431,6 +431,7 @@ async function toggleRec(){
   if(mr&&mr.state==='recording'){mr.stop();return}
   if(!RW[ri])return;
   if(!window.MediaRecorder){$('rstatus').textContent='Dieser Browser kann nicht aufnehmen.';return}
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
   try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}})}
   catch(e){$('rstatus').textContent='Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben.';return}
   const w=RW[ri],chunks=[];
@@ -439,22 +440,35 @@ async function toggleRec(){
   mr.onstop=async()=>{clearTimeout(timer);btn.classList.remove('on');btn.lastElementChild.textContent='Aufnehmen';
     // Mikrofon gleich wieder freigeben – solange es offen ist, spielt das iPhone nur leise über die Hörmuschel ab
     if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-    const blob=new Blob(chunks,{type:mr.mimeType||MIME});recs[w.id]=blob;await tx('readwrite',s=>s.put(blob,w.id));renderRec();playRec()};
+    const blob=new Blob(chunks,{type:mr.mimeType||MIME});recs[w.id]=blob;await tx('readwrite',s=>s.put(blob,w.id));await prepLoud(w.id);renderRec();$('rstatus').textContent='Aufgenommen ✓ – tippe auf „Anhören“.'};
   mr.start();btn.classList.add('on');btn.lastElementChild.textContent='Stopp';$('rstatus').textContent='Aufnahme läuft …';
   timer=setTimeout(()=>mr.state==='recording'&&mr.stop(),8000);
 }
-// Anhören lauter: Aufnahme auf volle Lautstärke angehoben abspielen (die MP3s für die Seite gleiche ich beim Einspielen ohnehin an)
-let actx=null,asrc=null;
-async function playRec(){
-  const w=RW[ri];const b=w&&recs[w.id];if(!b)return;
-  recPlayer&&recPlayer.pause();if(asrc){try{asrc.stop()}catch(e){}asrc=null}
-  try{
-    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
+// Anhören lauter: aus der Aufnahme eine angehobene WAV-Datei machen und mit einem normalen <audio> abspielen.
+// (Web Audio bleibt am iPhone stumm, wenn der Lautlos-Schalter an ist; <audio> nicht.) Vorbereitet, bevor man tippt,
+// damit das Abspielen direkt im Tipp passiert – sonst blockiert Safari es.
+const LOUD={};let actx=null;
+function wav(buf,gain){const ch=1,sr=buf.sampleRate,n=buf.length,d=new DataView(new ArrayBuffer(44+n*2));
+  const W=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  W(0,'RIFF');d.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,ch,true);
+  d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);W(36,'data');d.setUint32(40,n*2,true);
+  const x=buf.getChannelData(0);for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,x[i]*gain));d.setInt16(44+i*2,v*32767,true)}
+  return new Blob([d],{type:'audio/wav'})}
+async function prepLoud(id){
+  const b=recs[id];if(!b||LOUD[id]&&LOUD[id].b===b)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
     const buf=await actx.decodeAudioData(await b.arrayBuffer());
-    let peak=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>peak)peak=v}}
-    const g=actx.createGain();g.gain.value=peak>0?Math.min(12,0.95/peak):1;
-    asrc=actx.createBufferSource();asrc.buffer=buf;asrc.connect(g).connect(actx.destination);asrc.start();
-  }catch(e){recPlayer=new Audio(URL.createObjectURL(b));recPlayer.volume=1;recPlayer.play().catch(()=>{})}
+    let peak=0;const x=buf.getChannelData(0);for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);if(v>peak)peak=v}
+    LOUD[id]={b,url:URL.createObjectURL(wav(buf,peak>0?Math.min(12,0.95/peak):1))}}
+  catch(e){LOUD[id]={b,url:URL.createObjectURL(b)}}
+}
+function playRec(){
+  const w=RW[ri];const b=w&&recs[w.id];if(!b)return;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  recPlayer&&recPlayer.pause();
+  const u=LOUD[w.id]&&LOUD[w.id].b===b?LOUD[w.id].url:URL.createObjectURL(b);
+  recPlayer=new Audio(u);recPlayer.volume=1;recPlayer.play().catch(()=>{$('rstatus').textContent='Abspielen nicht möglich – bitte noch einmal auf „Anhören“ tippen.'});
+  if(!LOUD[w.id])prepLoud(w.id);
 }
 let delArmed=false;
 function pruefTsv(){
@@ -536,12 +550,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207i';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207j';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207i';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207j';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
