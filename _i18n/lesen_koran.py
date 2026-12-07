@@ -57,13 +57,13 @@ def strip_madda(t):
 
 def add_sukun(t):
     """Wo der Mushaf das Sukūn aus Tajwīd-Gründen weglässt (Nūn vor Iḫfāʾ-Buchstaben, Dāl/Ṭāʾ vor Tāʾ …),
-    für Leseanfänger wieder einsetzen (Wunsch des Gründers, 7.12.). Ausnahmen: lange Vokale (ا و ي ى),
+    für Leseanfänger wieder einsetzen (Wunsch des Gründers, 7.12.). Auch am Wortende (مِن vor dem nächsten Wort). Ausnahmen: lange Vokale (ا و ي ى),
     Waṣl und das Lām des Artikels vor Sonnenbuchstaben (nicht gesprochen)."""
     nf = u.normalize('NFD', t)
     cl = re.findall('[^\u064B-\u065F\u0670\u06E1][\u064B-\u065F\u0670\u06E1]*', nf)
     out = []
     for i, c in enumerate(cl):
-        if len(c) == 1 and i < len(cl) - 1 and c not in 'اويىٱ' and not (c == 'ل' and i > 0 and cl[i - 1][0] == WASL):
+        if len(c) == 1 and c not in 'اويىٱ' and not (c == 'ل' and i > 0 and cl[i - 1][0] == WASL):
             c += '\u06E1'
         out.append(c)
     return u.normalize('NFC', ''.join(out))

@@ -241,7 +241,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207f"></script>
+<script src="woerter.js?v=20261207g"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -516,12 +516,12 @@ if(REC){
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207f';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207g';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207f';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207g';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
