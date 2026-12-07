@@ -245,7 +245,7 @@ summary{cursor:pointer;font-weight:600;color:var(--kob)}
 </div>
 <footer class="foot"><a href="../../">Startseite</a><a href="../../impressum.html">Impressum</a><a href="../../datenschutz.html">Datenschutz</a></footer>
 
-<script src="woerter.js?v=20261207j"></script>
+<script src="woerter.js?v=20261207k"></script>
 <script>
 {
 const D=window.LESEN, C=D.chips, Y0=D.meta.y0, YH=D.meta.y1-D.meta.y0, SIG=D.meta.signs;
@@ -284,8 +284,10 @@ let AUDIO=new Set();
 fetch('audio/liste.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(a=>{AUDIO=new Set(a);if(!REC&&mode==='word')renderCard()}).catch(()=>{});
 
 /* ---------- Auswahl ---------- */
-let sel=new Set(store.get('sel',['ب','ت','ن','ي','ا','ل','د','ر','م']));
-let sgs=new Set(store.get('sg',['fatha','kasra','damma','madd','sukun','tanwin']));
+// Auf der Aufnahmeseite eigene Auswahl (rsel/rsg), damit die Übungsauswahl im selben Browser unberührt bleibt; Standard dort: alles
+const RECM=new URLSearchParams(location.search).has('aufnahme'), KP=RECM?'r':'';
+let sel=new Set(store.get(KP+'sel',RECM?L.map(x=>x[0]):['ب','ت','ن','ي','ا','ل','د','ر','م']));
+let sgs=new Set(store.get(KP+'sg',RECM?['fatha','kasra','damma','madd','sukun','shadda','tanwin','hamza','wasl','madda','alif']:['fatha','kasra','damma','madd','sukun','tanwin']));
 if(!store.get('madd-neu',false)){sgs.add('madd');store.set('madd-neu',true)}   // Madd gab es vorher nicht als eigenes Zeichen – bisherige Auswahl behält die langen Vokale
 const maskOf=set=>[...set].reduce((m,k)=>m|(1<<SIG.indexOf(k)),0);
 let selMask=maskOf(sgs);
@@ -314,8 +316,9 @@ let loading=true;
 function countText(){const n=pool.length;
   $('count').innerHTML=sel.size?`<b>${n}</b> ${n===1?'Wort passt':'Wörter passen'} zu deinen ${sel.size} Buchstaben und ${sgs.size} Zeichen.${loading?' <span class="small">Weitere Wörter werden geladen …</span>':''}`:'Noch keine Buchstaben gewählt.'}
 function rebuild(keep){
-  store.set('sel',[...sel]);store.set('sg',[...sgs]);selMask=maskOf(sgs);
+  store.set(KP+'sel',[...sel]);store.set(KP+'sg',[...sgs]);selMask=maskOf(sgs);
   pool=W.filter(w=>fits(w));countText();
+  if(RECM){if(typeof filterRW==='function'&&RW!==undefined){filterRW(true);renderRec()}return}
   if(keep&&cur&&mode==='word'&&fits(cur))return;
   hist=[];hpos=-1;nextWord();
 }
@@ -377,7 +380,7 @@ function play(){const w=cur;player&&player.pause();player=new Audio('audio/'+w.i
 
 /* ---------- Aufnehmen und prüfen (nur über ?aufnahme) ---------- */
 const REC=new URLSearchParams(location.search).has('aufnahme');
-let scope='k',show='all',RW=[],ri=0,recs={},mr=null,stream=null,timer=null,recPlayer=null,page=0;
+let scope=store.get('rscope','k'),show='all',RW=[],ri=0,recs={},mr=null,stream=null,timer=null,recPlayer=null,page=0;
 const PRUEF=store.get('pruef',{});   // Wort (a0) -> {s:'ok'|'ed', d:Bedeutung}
 const MIME=(window.MediaRecorder&&['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m)))||'';
 const EXT=MIME.startsWith('audio/mp4')?'m4a':'webm';
@@ -388,11 +391,11 @@ const reviewed=w=>!!PRUEF[w.a0]||w.ok;
 const meaning=w=>PRUEF[w.a0]?PRUEF[w.a0].d:w.d;
 function filterRW(keep){
   const cw=RW[ri];
-  RW=W.filter(w=>(scope==='all'||w.k)&&(show==='all'||(show==='rv'?!reviewed(w):!recs[w.id])||w===cw&&keep));
+  RW=W.filter(w=>(scope==='all'||w.k)&&fits(w)&&(show==='all'||(show==='rv'?!reviewed(w):!recs[w.id])||w===cw&&keep));
   ri=Math.max(0,cw?RW.indexOf(cw):0);if(ri<0)ri=0;page=Math.floor(ri/200)}
 function renderRec(){
   const w=RW[ri];
-  if(!w){$('recword').innerHTML='';$('rectr').textContent='';$('recref').innerHTML='';$('recmean').textContent='';$('rvst').textContent='';$('rstatus').textContent='Keine Wörter für diesen Filter.';$('wl').innerHTML='';$('wlnav').innerHTML='';return}
+  if(!w){$('recword').innerHTML='';$('rectr').textContent='';$('recref').innerHTML='';$('recmean').textContent='';$('rvst').textContent='';$('rstatus').textContent=scope==='k'?'Keine Wörter für diesen Filter. Tipp: oben bei „Wörter“ auf „Alle“ umstellen.':'Keine Wörter für diesen Filter.';$('wl').innerHTML='';$('wlnav').innerHTML='';$('wlsum').textContent='0 Wörter';$('rplay').disabled=$('rdel').disabled=true;return}
   $('recword').innerHTML=wordSvg(w);$('rectr').textContent=w.t;$('recref').innerHTML='im Koran z. B. '+refLink(w.r);
   {const [s_,v_]=w.r.split(':');$('verssum').textContent=`Ganzen Vers ansehen (Sure ${s_}, Vers ${v_})`;loadVerse()}
   $('recmean').textContent=meaning(w);
@@ -400,7 +403,7 @@ function renderRec(){
   $('rvst').textContent=st==='ok'?'geprüft':st==='ed'?'bearbeitet':'ungeprüft';$('rvst').className='rvst '+st;
   $('rvf').hidden=true;$('rvb').hidden=false;
   $('rplay').disabled=!recs[w.id];if(recs[w.id])prepLoud(w.id);$('rdel').disabled=!recs[w.id];$('rdel').textContent='Aufnahme löschen';delArmed=false;
-  const all=W.filter(x=>scope==='all'||x.k);
+  const all=W.filter(x=>(scope==='all'||x.k)&&fits(x));
   $('wlsum').textContent=`${RW.length} Wörter · ${all.filter(x=>recs[x.id]).length} von ${all.length} aufgenommen · ${all.filter(reviewed).length} geprüft`;
   page=Math.floor(ri/200);const a=page*200,b=Math.min(RW.length,a+200);
   $('wl').innerHTML=RW.slice(a,b).map((x,k)=>`<button data-ri="${a+k}" class="${recs[x.id]?'ok':''}${reviewed(x)?' rvd':''}${a+k===ri?' now':''}" title="${esc(x.t)}">${svg(x.x,x.p)}</button>`).join('');
@@ -505,7 +508,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.add){const v=t.dataset.add;(v[0]==='l'?sel:sgs).add(v.slice(1));renderGrid();rebuild();return}
   if(t.dataset.ri){ri=+t.dataset.ri;renderRec();return}
   if(t.dataset.page){ri=Math.max(0,Math.min(RW.length-1,(page+ +t.dataset.page)*200));renderRec();return}
-  if(t.dataset.scope||t.dataset.show){if(t.dataset.scope)scope=t.dataset.scope;else show=t.dataset.show;
+  if(t.dataset.scope||t.dataset.show){if(t.dataset.scope){scope=t.dataset.scope;store.set('rscope',scope)}else show=t.dataset.show;
     document.querySelectorAll(t.dataset.scope?'[data-scope]':'[data-show]').forEach(b=>b.setAttribute('aria-pressed',b===t));filterRW(false);renderRec();return}
   if(t.dataset.fb){feedback(t.dataset.fb==='1');return}
   switch(t.id){
@@ -545,17 +548,20 @@ document.addEventListener('keydown',e=>{
 $('legend').innerHTML=LET.map(([g,,s,h])=>`<span><span class="lg${DARK.has(g)?' dk':''}">${chipSvg(g)}</span><b>${esc(s)}</b>${esc(h)}</span>`).join('');
 if(REC){
   loading=false;
-  ['hero','pickbox','readbox'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
+  ['hero','readbox','mark'].forEach(id=>$(id).hidden=true);$('recbox').hidden=false;
+  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===scope));
+  $('h-pick').textContent='Welche Wörter aufnehmen?';$('h-pick').nextElementSibling.textContent='Wähle die Buchstaben und Zeichen, die deine Schüler kennen. Unten erscheinen nur Wörter, die damit lesbar sind.';
+  renderGrid();selMask=maskOf(sgs);pool=W.filter(w=>fits(w));
   if(!MIME&&!window.MediaRecorder)$('recinfo').textContent='Dieser Browser kann leider nicht aufnehmen. Bitte Safari oder Chrome verwenden.';
   if(store.get('versopen',false))$('vers').open=true;
   const go=()=>{filterRW(false);const f=RW.findIndex(w=>!reviewed(w));ri=f<0?0:f;renderRec()};
   loadRecs().then(go).catch(()=>{$('rstatus').textContent='Speicher für Aufnahmen nicht verfügbar (privater Modus?).';go()});
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207j';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207k';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);if(scope==='all'){filterRW(true);renderRec()}};document.body.appendChild(sc);
 }else{
   $('always').setAttribute('aria-pressed',always);renderGrid();rebuild();
   // weitere Wörter im Hintergrund nachladen
-  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207j';
+  const sc=document.createElement('script');sc.src='woerter-mehr.js?v=20261207k';
   sc.onload=()=>{addData(window.LESEN_MEHR,false);loading=false;rebuild(true);if(!cur)nextWord()};
   sc.onerror=()=>{loading=false;countText()};
   document.body.appendChild(sc);
