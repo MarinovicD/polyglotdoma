@@ -62,8 +62,9 @@ DATENSCHUTZ = {
 
 <p>If someone does not attend a confirmed appointment without cancelling, I may exclude their email address from online booking for six months. For this purpose, I store the email address, name and date of the appointment in a list in my Google Drive; the entry is deleted automatically after six months. The legal basis is my legitimate interest in reliable scheduling (Art. 6(1)(f) GDPR).</p>
 
-<h2>8. No cookies, no tracking</h2>
-<p>This website does not set any cookies and does not use any analytics or tracking tools.</p>
+<h2>8. Cookies and Google Analytics</h2>
+<p>If you agree in the notice shown on your first visit, I use Google Analytics 4, a service of Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google Analytics shows me which pages are visited, how visitors reach the website (for example via a search engine) and whether they open the booking page. For this, cookies are stored on your device and usage data is sent to Google, such as pages visited, device, browser and approximate location. Your IP address is only used to determine your approximate location and is not stored. Data may be transferred to the USA; Google is certified under the EU-US Data Privacy Framework. The data is deleted after 14 months at the latest.</p>
+<p>The legal basis is your consent (Art. 6(1)(a) GDPR, Section 25(1) TDDDG). Without your consent, Google Analytics is not loaded and no cookies are set. Your choice is stored in your browser's storage so that the notice does not appear on every visit; after twelve months the website asks again. You can withdraw your consent at any time with effect for the future, via “Cookie settings” at the bottom of every page or here: <a href="#" data-consent-open>Open cookie settings</a>. More in Google's privacy policy: <a href="https://policies.google.com/privacy?hl=en">policies.google.com</a>.</p>
 
 <h2>9. External links</h2>
 <p>If you click on a link to another service, for example Instagram, you leave this website. The respective provider is responsible for the data processing there.</p>
@@ -72,7 +73,7 @@ DATENSCHUTZ = {
 <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18), data portability (Art. 20) and objection (Art. 21). You can withdraw any consent you have given at any time. Just send me an email.</p>
 <p>You can also lodge a complaint with a data protection supervisory authority, for example the authority where you live in the EU or the Personal Data Protection Agency of Bosnia and Herzegovina (Agencija za zaštitu ličnih podataka u BiH).</p>
 
-<p style="font-size: 15px; color: #1D3A9A">Last updated: November 2026</p>''',
+<p style="font-size: 15px; color: #1D3A9A">Last updated: December 2026</p>''',
 
 'bs': '''<h2>1. Kontrolor podataka</h2>
 <p>Domagoj Marinović<br>Matina bb<br>72230 Žepče<br>Bosna i Hercegovina<br>E-mail: <a href="mailto:info@talaqa-lab.com">info@talaqa-lab.com</a></p>
@@ -100,8 +101,9 @@ DATENSCHUTZ = {
 
 <p>Ako se neko bez otkazivanja ne pojavi na potvrđenom terminu, mogu njegovu e-mail adresu na šest mjeseci isključiti iz online rezervacija. U tu svrhu čuvam e-mail adresu, ime i datum termina na listi u svom Google Driveu; nakon šest mjeseci unos se automatski briše. Pravni osnov je moj legitimni interes za pouzdano planiranje termina (čl. 6 st. 1 tač. f GDPR-a).</p>
 
-<h2>8. Bez kolačića, bez praćenja</h2>
-<p>Ova stranica ne postavlja kolačiće (cookies) i ne koristi alate za analitiku ni praćenje.</p>
+<h2>8. Kolačići i Google Analytics</h2>
+<p>Ako u obavještenju pri prvoj posjeti daš saglasnost, koristim Google Analytics 4, servis kompanije Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irska. Google Analytics mi pokazuje koje se stranice otvaraju, kako posjetioci dolaze na stranicu (na primjer putem pretraživača) i da li otvaraju stranicu za rezervaciju termina. U tu svrhu se na tvom uređaju pohranjuju kolačići (cookies), a Googleu se šalju podaci o korištenju, npr. posjećene stranice, uređaj, preglednik i približna lokacija. Tvoja IP adresa koristi se samo za određivanje približne lokacije i ne pohranjuje se. Pri tome podaci mogu biti preneseni u SAD; Google je certificiran prema okviru EU-US Data Privacy Framework. Podaci se brišu najkasnije nakon 14 mjeseci.</p>
+<p>Pravni osnov je tvoja saglasnost (čl. 6 st. 1 tač. a GDPR-a, § 25 st. 1 njemačkog zakona TDDDG). Bez tvoje saglasnosti Google Analytics se ne učitava i ne postavljaju se kolačići. Tvoja odluka se čuva u memoriji tvog preglednika, da se obavještenje ne bi pojavljivalo pri svakoj posjeti; nakon dvanaest mjeseci stranica te ponovo pita. Saglasnost možeš povući u svakom trenutku s dejstvom za ubuduće, putem „Postavke kolačića“ na dnu svake stranice ili ovdje: <a href="#" data-consent-open>Otvori postavke kolačića</a>. Više o tome u politici privatnosti Googlea: <a href="https://policies.google.com/privacy?hl=bs">policies.google.com</a>.</p>
 
 <h2>9. Vanjski linkovi</h2>
 <p>Ako klikneš na link prema drugoj ponudi, na primjer prema Instagramu, napuštaš ovu stranicu. Za obradu podataka tamo odgovoran je odgovarajući pružalac.</p>
@@ -110,7 +112,7 @@ DATENSCHUTZ = {
 <p>Imaš pravo na pristup (čl. 15 GDPR-a), ispravku (čl. 16), brisanje (čl. 17), ograničenje obrade (čl. 18), prenosivost podataka (čl. 20) i prigovor (čl. 21). Datu saglasnost možeš povući u svakom trenutku. Za to mi samo pošalji e-mail.</p>
 <p>Osim toga, možeš podnijeti pritužbu nadzornom tijelu za zaštitu podataka, na primjer nadležnom tijelu u mjestu tvog prebivališta u EU ili Agenciji za zaštitu ličnih podataka u Bosni i Hercegovini.</p>
 
-<p style="font-size: 15px; color: #1D3A9A">Stanje: novembar 2026.</p>''',
+<p style="font-size: 15px; color: #1D3A9A">Stanje: decembar 2026.</p>''',
 
 'ar': '''<h2>١. المسؤول عن معالجة البيانات</h2>
 <p>Domagoj Marinović (دوماغوي مارينوفيتش)<br><span dir="ltr">Matina bb</span><br><span dir="ltr">72230 Žepče</span><br>البوسنة والهرسك<br>البريد الإلكتروني: <a href="mailto:info@talaqa-lab.com" dir="ltr">info@talaqa-lab.com</a></p>
@@ -138,8 +140,9 @@ DATENSCHUTZ = {
 
 <p>إذا لم يحضر شخصٌ موعدًا مؤكَّدًا ولم يُلغِه مسبقًا، يجوز لي أن أمنع بريده الإلكتروني من الحجز عبر الإنترنت لمدة ستة أشهر. ولهذا الغرض أحفظ بريده الإلكتروني واسمه وتاريخ الموعد في قائمة خاصة بي على غوغل درايف. وتُحذف هذه البيانات تلقائيًا بعد مرور ستة أشهر. الأساس القانوني هو مصلحتي المشروعة في تنظيم المواعيد بشكل موثوق (المادة ٦، الفقرة ١، البند (f) من اللائحة).</p>
 
-<h2>٨. لا ملفات تعريف ارتباط، ولا تتبّع</h2>
-<p>لا يستخدم هذا الموقع ملفات تعريف الارتباط (Cookies)، ولا أي أدوات للتحليل أو التتبّع.</p>
+<h2>٨. ملفات تعريف الارتباط وGoogle Analytics</h2>
+<p>إذا وافقتَ في التنبيه الذي يظهر عند زيارتك الأولى، أستخدم Google Analytics 4، وهي خدمة تابعة لشركة <span dir="ltr">Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland</span>. تُظهر لي Google Analytics الصفحات التي تُزار، وكيف يصل الزوّار إلى الموقع (مثلًا عبر محرّك بحث)، وهل يفتحون صفحة حجز المواعيد. ولهذا الغرض تُحفَظ ملفات تعريف الارتباط (Cookies) على جهازك، وتُرسَل إلى Google بيانات الاستخدام، مثل الصفحات التي زرتها والجهاز والمتصفح والموقع التقريبي. ولا يُستخدم عنوان IP الخاص بك إلا لتحديد موقعك التقريبي، ولا يُحفَظ. وقد تُنقل البيانات في هذا الإطار إلى الولايات المتحدة؛ وGoogle حاصلة على شهادة إطار خصوصية البيانات بين الاتحاد الأوروبي والولايات المتحدة (EU-US Data Privacy Framework). وتُحذف البيانات بعد ١٤ شهرًا على الأكثر.</p>
+<p>الأساس القانوني هو موافقتك (المادة ٦، الفقرة ١، البند (a) من اللائحة، والمادة ٢٥، الفقرة ١ من القانون الألماني TDDDG). ومن دون موافقتك لا تُحمَّل Google Analytics ولا تُحفَظ أي ملفات تعريف ارتباط. ويُحفَظ اختيارك في ذاكرة متصفحك حتى لا يظهر التنبيه في كل زيارة، ويسألك الموقع من جديد بعد اثني عشر شهرًا. ويمكنك سحب موافقتك في أي وقت بأثر مستقبلي، عبر «إعدادات ملفات تعريف الارتباط» أسفل كل صفحة أو من هنا: <a href="#" data-consent-open>فتح إعدادات ملفات تعريف الارتباط</a>. لمزيد من المعلومات، راجع سياسة الخصوصية لدى Google: <a href="https://policies.google.com/privacy?hl=ar">policies.google.com</a>.</p>
 
 <h2>٩. الروابط الخارجية</h2>
 <p>عندما تضغط على رابط يؤدي إلى خدمة أخرى، مثل Instagram، فإنك تغادر هذا الموقع، ويكون مقدّم تلك الخدمة مسؤولًا عن معالجة البيانات هناك.</p>
@@ -148,5 +151,5 @@ DATENSCHUTZ = {
 <p>لك الحق في الاطلاع (المادة ١٥ من اللائحة)، والتصحيح (المادة ١٦)، والحذف (المادة ١٧)، وتقييد المعالجة (المادة ١٨)، ونقل البيانات (المادة ٢٠)، والاعتراض (المادة ٢١). ويمكنك سحب أي موافقة منحتها في أي وقت. يكفي أن ترسل لي بريدًا إلكترونيًا.</p>
 <p>ويمكنك كذلك تقديم شكوى إلى سلطة رقابية لحماية البيانات، مثل السلطة المختصة في مكان إقامتك في الاتحاد الأوروبي، أو وكالة حماية البيانات الشخصية في البوسنة والهرسك (<span dir="ltr">Agencija za zaštitu ličnih podataka u BiH</span>).</p>
 
-<p style="font-size: 15px; color: #1D3A9A">آخر تحديث: نوفمبر ٢٠٢٦</p>''',
+<p style="font-size: 15px; color: #1D3A9A">آخر تحديث: ديسمبر ٢٠٢٦</p>''',
 }
