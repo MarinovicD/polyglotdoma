@@ -1245,7 +1245,9 @@ function monthDetail(ym,basis){
     });
   });
   // abgehakte Gutschriften mindern den Umsatz im Monat des Ausfalls
-  settledIn(ym,true).forEach(function(x){ var a=x.amt; d.tot.rev-=a; add(d.lang,x.e.lang,-a,0,0); add(d.stud,x.st.id,-a,0,0); addC(stCur(x.st),-a,0,0,-x.e.amount); });
+  settledIn(ym,true).forEach(function(x){ var a=x.amt; d.tot.rev-=a; add(d.lang,x.e.lang,-a,0,0); add(d.stud,x.st.id,-a,0,0); addC(stCur(x.st),-a,0,0,-x.e.amount);
+    // Gutschriften getrennt merken, damit die Statistik zeigen kann, welcher Monat dadurch gemindert wurde
+    d.tot.cred=(d.tot.cred||0)+a; [d.lang[x.e.lang],d.stud[x.st.id],d.cur[stCur(x.st)]].forEach(function(o){o.cred=(o.cred||0)+a;}); });
   // Gruppenstunden nur einmal zählen
   var ga=groupAdjust(ym); d.tot.min+=ga.minutes; d.tot.les+=ga.lessons;
   for(var L in ga.langs) add(d.lang,L,0,ga.langs[L].minutes,ga.langs[L].lessons);
@@ -1325,6 +1327,7 @@ function computeStats(){
       var a=sumD(detP,se.get,p.months), b=sumD(detS,se.get,p.months); if(!a.has&&!b.has) return null;
       return Math.abs(b.rev-a.rev)<0.005?null:{stand:a.rev,exp:b.rev}; });
     var g=sum(se.get);
+    se.cred=periods.map(function(p){ if(SV.metric!=='rev') return 0; return p.months.reduce(function(a,m){var x=se.get(det[m]); return a+(x&&x.cred||0);},0); });
     se.pts=periods.map(function(p){return g(p.months);});
     se.total=g(w.sel);
     se.vals=se.pts.map(mval);
@@ -1426,10 +1429,13 @@ function renderStats(){
     h+='<p class="small muted" style="margin:6px 0 0">'+(SV.metric==='rev'&&d.series.some(function(se){return se.runv.some(function(r){return r;});})
       ?'Laufender '+(SV.mode==='jahr'?'Jahr':'Monat')+': <b>gefüllter Punkt</b> = Stand jetzt (bisher eingegangen), <b>gestrichelt</b> bis zum erwarteten Wert (mit den Zahlungen, die noch offen oder fällig sind).'
       :'Hohler Punkt: '+runLab+' – noch nicht abgeschlossen.')+'</p>';
+    if(SV.metric==='rev'&&d.series.some(function(se){return !se.off&&se.cred.some(function(c){return c>0.004;});}))
+      h+='<p class="small muted" style="margin:4px 0 0"><span style="display:inline-block;width:3px;height:12px;background:#C0392B;border-radius:2px;vertical-align:-1px;margin-right:6px"></span><b>Roter Strich</b> = um so viel haben abgehakte Gutschriften den '+(SV.mode==='jahr'?'Jahres':'Monats')+'umsatz gemindert (der kleine Kreis oben zeigt den Wert ohne Gutschriften).</p>';
   }
   var vis=d.series.filter(function(se){return !se.off;});
   if(SV.table && SV.split!=='stud') h+='<div class="stbl"><table><thead><tr><th>Zeitraum</th>'+vis.map(function(se){return '<th class="num">'+esc(se.name)+'</th>';}).join('')+'</tr></thead><tbody>'+
-    d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+(se.runv[o.k]?money(se.runv[o.k].stand)+' <span class="muted">· erwartet '+money(se.runv[o.k].exp)+'</span>':mfmt(se.vals[o.k]))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+    d.periods.map(function(p,k){return {p:p,k:k};}).reverse().map(function(o){return '<tr><td>'+esc(o.p.label)+'</td>'+vis.map(function(se){return '<td class="num">'+(se.runv[o.k]?money(se.runv[o.k].stand)+' <span class="muted">· erwartet '+money(se.runv[o.k].exp)+'</span>':mfmt(se.vals[o.k]))+
+      (se.cred[o.k]>0.004?' <span style="color:#C0392B;font-size:12px">(−'+money(se.cred[o.k])+' Gutschr.)</span>':'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
   h+='</div>';
   // Direkt vs. italki
   if(itLessons().length){ var A=d.srcC.direct, B=d.srcC.italki, n=d.srcC.n||1, na=Object.keys(A.st).length, nb=Object.keys(B.st).length;
@@ -1498,7 +1504,7 @@ function drawStats(){
   var d=statCache, box=document.getElementById('chartbox'); if(!d||!box) return;
   var W=Math.max(300,box.clientWidth), H=W<560?250:310, L=W<560?54:66, R=14, T=14, B=34;
   var P=d.periods, n=P.length, vis=d.series.filter(function(se){return !se.off;});
-  var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);}); se.runv.forEach(function(r){if(r){vals.push(r.stand);vals.push(r.exp);}});});
+  var vals=[]; vis.forEach(function(se){se.vals.forEach(function(v){if(v!=null) vals.push(v);}); se.runv.forEach(function(r){if(r){vals.push(r.stand);vals.push(r.exp);}}); se.cred.forEach(function(c,i){var v=se.runv[i]?se.runv[i].exp:se.vals[i]; if(c>0.004&&v!=null) vals.push(v+c);});});
   var gl=SV.metric==='rev'&&SV.split==='gesamt'&&SV.mode==='monat'&&vis.length?P.map(function(p){return goalFor(p.key)||null;}):null;
   if(gl&&!gl.some(function(v){return v;})) gl=null;
   if(gl) gl.forEach(function(v){if(v) vals.push(v);});
@@ -1526,6 +1532,11 @@ function drawStats(){
       path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1); pen=true; });
     if(dash) s+='<path d="'+dash+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>';
     if(path) s+='<path d="'+path+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    se.cred.forEach(function(c,i){ var v=se.runv[i]?se.runv[i].exp:se.vals[i]; if(!(c>0.004)||v==null) return;
+      var cx=x(i).toFixed(1), y0=y(v+c), y1=y(v);
+      s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+y0.toFixed(1)+'" y2="'+y1.toFixed(1)+'" stroke="#C0392B" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>'+
+        '<circle cx="'+cx+'" cy="'+y0.toFixed(1)+'" r="3.5" fill="#fff" stroke="#C0392B" stroke-width="1.5"/>'+
+        (band>=44?'<text class="ax" x="'+(x(i)+7).toFixed(1)+'" y="'+(y0+3).toFixed(1)+'" style="fill:#C0392B;font-weight:600">−'+esc(mfmtAx(Math.round(c)))+'</text>':''); });
     pv.forEach(function(v,i){ if(v==null) return; var run=P[i].running, r=se.runv[i];
       if(r){ s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(r.exp).toFixed(1)+'" r="4.5" fill="#fff" stroke="'+se.color+'" stroke-width="2"/>'+
         '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="4" fill="'+se.color+'" stroke="#fff" stroke-width="2"/>'; return; }
@@ -1551,6 +1562,10 @@ function drawStats(){
       var k=document.createElement('i'); k.style.background=se.color; r.appendChild(k);
       var nm=document.createElement('span'); nm.textContent=se.name; r.appendChild(nm);
       var rv=se.runv[i], v=document.createElement('b'); v.textContent=rv?money(rv.stand):mfmt(se.vals[i]); r.appendChild(v); tip.appendChild(r);
+      if(se.cred[i]>0.004){ var rc=document.createElement('div'); rc.className='tr'; rc.style.fontSize='12px';
+        var kc=document.createElement('i'); kc.style.background='#C0392B'; kc.style.width='3px'; rc.appendChild(kc);
+        var nc=document.createElement('span'); nc.textContent='Gutschriften abgezogen'; rc.appendChild(nc);
+        var vc=document.createElement('b'); vc.style.color='#C0392B'; vc.textContent='−'+money(se.cred[i]); rc.appendChild(vc); tip.appendChild(rc); }
       if(rv){ var r2=document.createElement('div'); r2.className='tr'; r2.style.fontSize='12px';
         var k2=document.createElement('i'); k2.style.background='transparent'; r2.appendChild(k2);
         var n2=document.createElement('span'); n2.textContent='erwartet (mit Offenem)'; r2.appendChild(n2);
