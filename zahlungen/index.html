@@ -783,6 +783,10 @@ function itPseudo(id){
   ls.forEach(function(l){ if(langs.indexOf(l.lang)<0) langs.push(l.lang); });
   return {id:id,name:last.name,langs:langs,status:'aktiv',country:last.country||'',italki:true,type:'italki'};
 }
+// Dieselbe Person direkt und auf italki: gleicher Name (ohne Groß-/Kleinschreibung, Akzente, doppelte Leerzeichen).
+// In Schülerzahlen, Ländern und der Rangliste zählt sie dann nur einmal (unter dem direkten Schüler).
+function itLink(name){ var n=norm(name); return S.students.filter(function(st){return norm(st.name)===n;})[0]||null; }
+function personId(id){ if(!id||id.indexOf('it:')!==0) return id; var p=itPseudo(id), st=p&&itLink(p.name); return st?st.id:id; }
 function findAny(id){return id&&id.indexOf('it:')===0?itPseudo(id):find(id);}
 function memActiveOn(m,date){return m.from<=date && (!m.to || date<m.to);}
 function memInMonth(m,ym){return m.from<=ym+'-'+pad(daysIn(ym)) && (!m.to || m.to>ym+'-01');}
@@ -869,7 +873,9 @@ function monthStats(ym){
     itIn(ym).forEach(function(l){ var id=itId(l.name), e=itEur(l), o=byN[id]||(byN[id]={st:itPseudo(id),rev:0,paid:0,lessons:0,minutes:0,credit:0});
       o.rev+=e; o.paid+=e; o.lessons+=1; o.minutes+=+l.minutes||0;
       var lo=r.langs[l.lang]||(r.langs[l.lang]={rev:0,lessons:0,minutes:0}); lo.rev+=e; lo.lessons+=1; lo.minutes+=+l.minutes||0; });
-    Object.keys(byN).forEach(function(id){var o=byN[id]; r.rev+=o.rev; r.paid+=o.paid; r.lessons+=o.lessons; r.minutes+=o.minutes; r.payers++; r.per.push(o); r.itRev=(r.itRev||0)+o.rev; r.itStud=(r.itStud||0)+1;});
+    var dirPay={}; r.per.forEach(function(s){ if(s.rev>0) dirPay[s.st.id]=1; });
+    Object.keys(byN).forEach(function(id){var o=byN[id], ln=itLink(o.st.name), dup=ln&&dirPay[ln.id]; // schon als direkter Schüler gezählt
+      r.rev+=o.rev; r.paid+=o.paid; r.lessons+=o.lessons; r.minutes+=o.minutes; if(!dup) r.payers++; r.per.push(o); r.itRev=(r.itRev||0)+o.rev; if(!dup) r.itStud=(r.itStud||0)+1;});
   }
   // Gruppen: gemeinsame Stunden nur einmal zählen
   var ga=groupAdjust(ym); r.groupLessons=ga.groupLessons;
@@ -1215,7 +1221,7 @@ function monthAgg(ym,basis){
       if(i.amount>0) r.studs[st.id]=c;
     });
   });
-  if(itOn()) itIn(ym).forEach(function(l){ var e=itEur(l), c=l.country||'Ohne Angabe'; r.tot+=e; r.langs[l.lang]=(r.langs[l.lang]||0)+e; r.countries[c]=(r.countries[c]||0)+e; r.studs[itId(l.name)]=c; });
+  if(itOn()) itIn(ym).forEach(function(l){ var e=itEur(l), c=l.country||'Ohne Angabe'; r.tot+=e; r.langs[l.lang]=(r.langs[l.lang]||0)+e; var ln=itLink(l.name); if(ln&&ln.country) c=ln.country; r.countries[c]=(r.countries[c]||0)+e; r.studs[ln?ln.id:itId(l.name)]=c; });
   settledIn(ym,true).forEach(function(x){ var a=x.amt, c=x.st.country||'Ohne Angabe';
     r.tot-=a; r.langs[x.e.lang]=(r.langs[x.e.lang]||0)-a; r.countries[c]=(r.countries[c]||0)-a; });
   return r;
@@ -1267,7 +1273,7 @@ function monthDetail(ym,basis){
   d.src={direct:{rev:d.tot.rev,min:d.tot.min,les:d.tot.les},italki:{rev:0,min:0,les:0}}; d.itNames={}; d.dirStud={};
   for(var sid in d.stud) if(d.stud[sid].rev>0||d.stud[sid].les>0) d.dirStud[sid]=1;
   itIn(ym).forEach(function(l){ var e=itEur(l), m=+l.minutes||0; d.src.italki.rev+=e; d.src.italki.min+=m; d.src.italki.les+=1; d.itNames[itId(l.name)]=1;
-    if(itOn()){ d.tot.rev+=e; d.tot.min+=m; d.tot.les+=1; add(d.lang,l.lang,e,m,1); add(d.stud,itId(l.name),e,m,1); addC('USD',e,m,1,itNetUsd(l)); } });
+    if(itOn()){ d.tot.rev+=e; d.tot.min+=m; d.tot.les+=1; add(d.lang,l.lang,e,m,1); add(d.stud,personId(itId(l.name)),e,m,1); addC('USD',e,m,1,itNetUsd(l)); } });
   return d;
 }
 function groupMonth(g,ym,basis){
@@ -1488,7 +1494,7 @@ function studRanking(d){
     var sp=sparkline(r.se.pts.map(function(x){return x.has?x.rev:null;}));
     var main=key==='les'?num(v)+' Std.':v==null?'–':money(v)+(key==='p60'?' / 60 Min.':'');
     var others=[key!=='rev'?money(r.rev)+' Umsatz':null, 'Ø '+money(r.avg)+'/'+per, key!=='p60'?(r.p60==null?null:money(r.p60)+' pro 60 Min.'):null, key!=='les'?num(r.les)+' Std.':null].filter(Boolean).join(' · ');
-    return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+(st&&st.italki?'<span class="pill itk">italki</span> ':'')+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
+    return '<div class="srow"><span class="srk">'+(k+1)+'</span><div class="snm"><b>'+esc(r.se.name)+'</b><small>'+(st&&st.italki?'<span class="pill itk">italki</span> ':(st&&itOn()&&itLessons().some(function(l){return norm(l.name)===norm(st.name);})?'<span class="pill itk" title="Direkt und auf italki – zählt als ein Schüler">+ italki</span> ':''))+esc(st?st.langs.join(', '):'')+(st&&st.status!=='aktiv'?' · '+STATUS[st.status]:'')+'</small></div>'+
       '<div class="sbar"><span class="sbt"><i style="width:'+(max&&v?Math.max(1,v/max*100):0)+'%"></i></span><span class="sval">'+main+'</span><small>'+others+'</small></div>'+
       '<span class="sspark" title="Umsatz je '+per+'">'+sp+'</span></div>';}).join('')+'</div>'+
     '<p class="small muted" style="margin:8px 0 0">Alle Schüler mit Unterricht im Zeitraum. Die kleine Linie rechts zeigt den Umsatz je '+per+'.</p>';
