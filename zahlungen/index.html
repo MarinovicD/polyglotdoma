@@ -441,6 +441,8 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
     <label class="f"><span>Zahlt in</span><select name="cur"><option value="EUR">Euro (€)</option><option value="BAM">Konvertible Mark (KM)</option><option value="USD">US-Dollar ($)</option></select></label>
   </div>
   <datalist id="countryList"></datalist>
+  <label class="f" id="itNameF"><span>Auf italki als (falls derselbe Schüler dort auch Stunden hat)</span><input type="text" name="itName" list="itNameList" autocomplete="off" placeholder="Name wie bei den italki-Stunden"><datalist id="itNameList"></datalist></label>
+  <div class="hide" id="itNameHint" style="margin:-6px 0 12px;font-size:13px;color:var(--muted)"></div>
   <div class="f"><span>Abrechnung</span>
     <div class="seg">
       <label><input type="radio" name="type" value="monat" checked>Monatlich</label>
@@ -791,7 +793,7 @@ function itPseudo(id){
 }
 // Dieselbe Person direkt und auf italki: gleicher Name (ohne Groß-/Kleinschreibung, Akzente, doppelte Leerzeichen).
 // In Schülerzahlen, Ländern und der Rangliste zählt sie dann nur einmal (unter dem direkten Schüler).
-function itLink(name){ var n=norm(name); return S.students.filter(function(st){return norm(st.name)===n;})[0]||null; }
+function itLink(name){ var n=norm(name); return S.students.filter(function(st){return norm(st.name)===n||(st.itName&&norm(st.itName)===n);})[0]||null; }
 function personId(id){ if(!id||id.indexOf('it:')!==0) return id; var p=itPseudo(id), st=p&&itLink(p.name); return st?st.id:id; }
 function findAny(id){return id&&id.indexOf('it:')===0?itPseudo(id):find(id);}
 function memActiveOn(m,date){return m.from<=date && (!m.to || date<m.to);}
@@ -2134,6 +2136,14 @@ function syncCurConv(){
     document.getElementById('ccConv').textContent='Waren in '+o+' – in '+nn+' umrechnen (Umsatz bleibt gleich)'; }
   fS.querySelectorAll('input[name=curconv]').forEach(function(r){ if(!on) r.checked=false; });
 }
+// Vorschlag: italki-Name, der dem Schülernamen ähnelt (z. B. „Ilya“ / „Illia“) – nur auf Klick übernehmen
+function syncItHint(){ var E=fS.elements, box=document.getElementById('itNameHint'), nm=E.name.value.trim(), sug=null;
+  if(nm&&!E.itName.value.trim()&&itLessons().length){ var x=norm(nm), fn=x.split(' ')[0];
+    sug=itNamesList().filter(function(k){var y=norm(k); return y===x||lev(x,y)<=(x.length>6?2:1)||(fn.length>=4&&(y===fn||y.split(' ')[0]===fn||lev(fn,y.split(' ')[0])<=2));})[0]||null; }
+  box.classList.toggle('hide',!sug);
+  if(sug) box.innerHTML='Auf italki gibt es „'+esc(sug)+'“. Dieselbe Person? <button type="button" class="link" id="itNameTake">Verknüpfen</button>';
+  var b=document.getElementById('itNameTake'); if(b) b.onclick=function(){E.itName.value=sug; syncItHint();}; }
+fS.elements.name.addEventListener('input',syncItHint); fS.elements.itName.addEventListener('input',syncItHint);
 fS.elements.cur.addEventListener('change',function(){ fS.dataset.cur=fS.elements.cur.value; syncCurConv(); renderParts(); });
 fS.addEventListener('input',function(e){ if(e.target.name==='otherLangs') renderParts(); else calc(); });
 fS.addEventListener('change',function(e){ if(e.target.name==='lang') renderParts(); });
@@ -2147,7 +2157,9 @@ function openStudent(st){
   document.getElementById('langChecks').innerHTML=langs.filter(function(l){return BASE_LANGS.indexOf(l)>=0||sel.indexOf(l)>=0;})
     .map(function(l){return '<label class="chk"><input type="checkbox" name="lang" value="'+esc(l)+'"'+(sel.indexOf(l)>=0?' checked':'')+'> '+esc(l)+'</label>';}).join('');
   var E=fS.elements;
-  E.name.value=st?st.name:''; E.otherLangs.value=''; E.country.value=st&&st.country?st.country:''; E.cur.value=stCur(st); fS.dataset.cur=E.cur.value; editId=st?st.id:null; syncCurConv();
+  E.name.value=st?st.name:''; E.otherLangs.value=''; E.country.value=st&&st.country?st.country:''; E.cur.value=stCur(st); E.itName.value=st&&st.itName?st.itName:'';
+  document.getElementById('itNameList').innerHTML=itNamesList().map(function(n){return '<option value="'+esc(n)+'">';}).join('');
+  document.getElementById('itNameF').classList.toggle('hide',!itLessons().length); syncItHint(); fS.dataset.cur=E.cur.value; editId=st?st.id:null; syncCurConv();
   document.getElementById('countryList').innerHTML=countryOptions().map(function(c){return '<option value="'+esc(c)+'">';}).join('');
   E.status.value=st?st.status:'aktiv';
   E.start.value=st?st.start:today(); E.end.value=st&&st.end?st.end:''; syncDates(fS); syncEnd();
@@ -2226,7 +2238,7 @@ fS.addEventListener('submit',function(e){
     (st.lessons||[]).forEach(function(l){l.price=fx(l.price,l.paid||l.date);});
     (S.absences||[]).forEach(function(a){a.entries.forEach(function(en){ if(en.sid===st.id) en.amount=fx(en.amount,en.settled?en.settled.date:a.from); });});
   }
-  st.cur=nc;
+  st.cur=nc; var itn=E.itName.value.trim(); if(itn) st.itName=itn; else delete st.itName;
   st.name=name; st.langs=langs; st.status=E.status.value; st.start=E.start.value; st.type=type;
   st.minutes=+vals[langs[0]].min||60;
   st.durations={}; langs.forEach(function(l){st.durations[l]=+vals[l].min||60;});
