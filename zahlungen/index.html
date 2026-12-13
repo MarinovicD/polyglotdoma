@@ -260,14 +260,17 @@ dialog::backdrop{background:rgba(14,27,77,.45)}
 .goalc{padding:16px 18px}
 .goalc .gh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
 .goalc .gh h2{font-size:17px;margin:0}
-.gnow .gtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.gnow .gtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin-bottom:6px}
+.gnow .gtop>span{white-space:nowrap}
 .gpct{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
 .gpct.ok{color:var(--ok)}
 .gbar{position:relative;height:16px;border-radius:999px;background:#EDF0F7;overflow:visible}
-.gbar i{position:absolute;top:0;bottom:0;border-radius:999px}
-.gbar i.gs{left:0;background:var(--ok)}
-.gbar i.ge{background:repeating-linear-gradient(135deg,#9CC7B1 0 5px,#C4E0D1 5px 10px);border-radius:0 999px 999px 0}
-.gbar b.gm{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.gbar i{position:absolute;top:0;bottom:0;left:0;border-radius:999px}
+.gbar i.gs{background:var(--ok);z-index:1}
+.gbar i.ge{background:repeating-linear-gradient(135deg,#9CC7B1 0 5px,#C4E0D1 5px 10px)}
+.gbar b.gm{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;z-index:2}
+.gscale{position:relative;height:16px;margin-top:4px;font-size:12px;font-weight:600;color:var(--ink)}
+.gscale span{position:absolute;top:0;transform:translateX(-100%);white-space:nowrap}
 .glg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13px;color:var(--muted)}
 .glg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .glg i.gs{background:var(--ok)} .glg i.ge{background:repeating-linear-gradient(135deg,#9CC7B1 0 3px,#C4E0D1 3px 6px)}
@@ -1370,11 +1373,13 @@ function goalCard(G){
   var h='<div class="card goalc" style="margin-bottom:14px"><div class="gh"><h2>Monatsziel '+money(G.now)+'</h2><button class="link" data-act="goal">Ziel ändern</button></div>';
   var run=G.rows.filter(function(r){return r.running;})[0];
   if(run&&run.goal){
-    var g=run.goal, sc=Math.max(g,run.exp,run.stand)*1.04, pS=run.stand/sc*100, pE=Math.max(0,run.exp-run.stand)/sc*100, pG=g/sc*100;
+    // Balken = Ziel (Strich am rechten Ende); erst wenn mehr erwartet wird als das Ziel, reicht der Balken darüber hinaus
+    var g=run.goal, sc=Math.max(g,run.exp,run.stand), pS=run.stand/sc*100, pE=Math.max(run.exp,run.stand)/sc*100, pG=g/sc*100;
     var reached=run.exp>=g, rest=Math.max(0,g-run.exp);
     h+='<div class="gnow"><div class="gtop"><span><b>'+MONTHS[parts(run.ym)[1]-1]+'</b> <span class="muted">(läuft noch)</span></span>'+
-      '<span class="gpct'+(reached?' ok':'')+'">'+num(run.exp/g*100,0)+' %</span></div>'+
-      '<div class="gbar" role="img" aria-label="'+money(run.stand)+' eingegangen, '+money(run.exp)+' erwartet von '+money(g)+'"><i class="gs" style="width:'+pS+'%"></i><i class="ge" style="left:'+pS+'%;width:'+pE+'%"></i><b class="gm" style="left:'+pG+'%"></b></div>'+
+      '<span><span class="gpct'+(reached?' ok':'')+'">'+num(run.exp/g*100,0)+' %</span> <span class="small muted">des Ziels erwartet</span></span></div>'+
+      '<div class="gbar" role="img" aria-label="'+money(run.stand)+' eingegangen, '+money(run.exp)+' erwartet, Ziel '+money(g)+'"><i class="ge" style="width:'+pE+'%"></i><i class="gs" style="width:'+pS+'%"></i><b class="gm" style="left:'+pG+'%"></b></div>'+
+      '<div class="gscale"><span style="left:'+pG+'%">Ziel '+money(g)+'</span></div>'+
       '<div class="glg"><span><i class="gs"></i>'+money(run.stand)+' eingegangen</span><span><i class="ge"></i>'+money(run.exp)+' erwartet</span><span class="'+(reached?'okt':'')+'">'+(reached?'Ziel erreicht'+(run.exp>g?' (+'+money(run.exp-g)+')':''):'noch '+money(rest)+' bis zum Ziel')+'</span></div></div>';
   }
   var past=G.rows.filter(function(r){return !r.running&&r.goal;});
