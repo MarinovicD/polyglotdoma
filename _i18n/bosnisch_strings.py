@@ -395,4 +395,6 @@ B = [
 ('>Kurzanleitung herunterladen ↓</a>', '>Download the quick guide ↓</a>', '>حمّل الدليل ↓</a>', '>Kurzanleitung herunterladen ↓</a>'),
 ('>5 Seiten · PDF</span>', '>5 pages · PDF</span>', '>٥ صفحات · <bdi>PDF</bdi></span>', '>5 Seiten · PDF</span>'),
 ('>Alles Wichtige als PDF ↓</a>', '>All the essentials as a PDF ↓</a>', '>كل الأساسيات بصيغة <bdi>PDF</bdi> ↓</a>', '>Alles Wichtige als PDF ↓</a>'),
+('id="kurzanleitung"', 'id="quick-guide"', 'id="quick-guide"', 'id="kurzanleitung"'),
+('href="#kurzanleitung"', 'href="#quick-guide"', 'href="#quick-guide"', 'href="#kurzanleitung"'),
 ]
